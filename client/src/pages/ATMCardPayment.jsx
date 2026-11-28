@@ -8,11 +8,28 @@ import {
   FileText,
   X,
 } from "lucide-react";
-import { submitATMCardPayment } from "../services/atmCardService";
+import {
+  getMyATMCardRequests,
+  submitATMCardPayment,
+} from "../services/atmCardService";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const REDIRECT_MS = 4000;
+const cardFeesByLevel = {
+  standard: { issuance: 350, maintenance: 150 },
+  gold: { issuance: 400, maintenance: 150 },
+  platinum: { issuance: 500, maintenance: 200 },
+  black: { issuance: 650, maintenance: 220 },
+};
+
+const formatMoney = (amount, currency = "USD") =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount) || 0);
 
 
 function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
@@ -176,6 +193,25 @@ export default function ATMCardPayment() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [countdown, setCountdown] = useState(Math.ceil(REDIRECT_MS / 1000));
+  const [cardRequest, setCardRequest] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await getMyATMCardRequests();
+        const request = (response.atmCardRequests || []).find(
+          (item) => String(item.id || item._id) === String(id),
+        );
+        if (!cancelled) setCardRequest(request || null);
+      } catch {
+        if (!cancelled) setCardRequest(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   // Countdown + auto-redirect after success
   useEffect(() => {
@@ -308,6 +344,50 @@ export default function ATMCardPayment() {
 
               <div className="px-6 py-5">
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {cardRequest && (
+                    <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-blue-700">
+                        {cardRequest.level
+                          ? `${cardRequest.level.charAt(0).toUpperCase()}${cardRequest.level.slice(1)} virtual card fees`
+                          : "Virtual card fees"}
+                      </p>
+                      <dl className="mt-2 space-y-1.5 text-[12px] text-blue-900">
+                        <div className="flex items-center justify-between gap-3">
+                          <dt>Issuance fee</dt>
+                          <dd className="font-semibold tabular-nums">
+                            {formatMoney(
+                              cardRequest.issuanceFee ??
+                                cardFeesByLevel[cardRequest.level]?.issuance ??
+                                0,
+                              cardRequest.feeCurrency || "USD",
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <dt>Maintenance fee</dt>
+                          <dd className="font-semibold tabular-nums">
+                            {formatMoney(
+                              cardRequest.maintenanceFee ??
+                                cardFeesByLevel[cardRequest.level]?.maintenance ??
+                                0,
+                              cardRequest.feeCurrency || "USD",
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 border-t border-blue-200 pt-1.5 font-bold">
+                          <dt>Total fees</dt>
+                          <dd className="tabular-nums">
+                            {formatMoney(
+                              cardRequest.fee ??
+                                (cardFeesByLevel[cardRequest.level]?.issuance || 0) +
+                                  (cardFeesByLevel[cardRequest.level]?.maintenance || 0),
+                              cardRequest.feeCurrency || "USD",
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  )}
                   <ReceiptUploader
                     receipt={receipt}
                     setReceipt={setReceipt}

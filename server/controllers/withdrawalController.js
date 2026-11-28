@@ -20,6 +20,16 @@ const IBAN_COUNTRY_CODES = new Set(
 );
 const countryDisplayNames = new Intl.DisplayNames(["en"], { type: "region" });
 
+const parseCardExpiry = (expiry) => {
+  if (typeof expiry !== "string") return null;
+  const match = /^([0-1][0-9])\/(\d{2})$/.exec(expiry);
+  if (!match) return null;
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return null;
+  return new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+};
+
 const isValidUsRoutingNumber = (routingNumber) =>
   /^\d{9}$/.test(routingNumber) &&
   [...routingNumber].reduce(
@@ -353,6 +363,28 @@ export const createWithdrawalRequest = async (req, res) => {
           { session },
         );
 
+        const approvedCards = await ATMCardRequest.find({
+          user: req.user._id,
+          status: "approved",
+          paymentStatus: "approved",
+          isTest: true,
+        })
+          .select("+demoCardExpiry")
+          .sort({ createdAt: -1 })
+          .session(session);
+        const existingCard =
+          approvedCards.find((card) => {
+          const expiresAt =
+            card.expiresAt || parseCardExpiry(card.demoCardExpiry);
+          return (
+            expiresAt instanceof Date && expiresAt.getTime() > Date.now()
+          );
+          }) || null;
+        if (existingCard) {
+          withdrawal.atmCardRequest = existingCard._id;
+          withdrawal.status = "ready_for_withdrawal";
+        }
+
         const [transaction] = await Transaction.create(
           [
             {
@@ -398,6 +430,7 @@ export const createWithdrawalRequest = async (req, res) => {
           cryptoAmount: createdWithdrawal.cryptoAmount,
           exchangeRateUpdatedAt: createdWithdrawal.exchangeRateUpdatedAt,
           status: createdWithdrawal.status,
+          requiresCard: !createdWithdrawal.atmCardRequest,
           transactionId: createdTransaction._id,
           createdAt: createdWithdrawal.createdAt,
         },
@@ -551,7 +584,6 @@ export const reviewWithdrawalRequest = async (req, res) => {
       const atmRequest = await ATMCardRequest.findOne({
         _id: withdrawal.atmCardRequest,
         user: withdrawal.user,
-        withdrawalRequest: withdrawal._id,
         status: "approved",
         paymentStatus: "approved",
         isTest: true,

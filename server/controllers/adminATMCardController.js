@@ -45,6 +45,14 @@ export const getPendingATMCardRequests = async (req, res) => {
           request.feeCents != null
             ? request.feeCents / 100
             : (request.feeUsdCents || 0) / 100,
+        issuanceFee:
+          request.issuanceFeeCents != null
+            ? request.issuanceFeeCents / 100
+            : null,
+        maintenanceFee:
+          request.maintenanceFeeCents != null
+            ? request.maintenanceFeeCents / 100
+            : null,
         dailyLimit:
           request.dailyLimit ??
           (request.dailyLimitUsdCents == null
@@ -195,6 +203,17 @@ export const reviewATMCardRequest = async (req, res) => {
           !atmRequest.demoCardCcv
         ) {
           Object.assign(atmRequest, createDemoATMCardDetails());
+        }
+        const expiryMatch =
+          typeof atmRequest.demoCardExpiry === "string"
+            ? /^([0-1][0-9])\/(\d{2})$/.exec(atmRequest.demoCardExpiry)
+            : null;
+        if (expiryMatch) {
+          const month = Number(expiryMatch[1]);
+          const year = 2000 + Number(expiryMatch[2]);
+          atmRequest.expiresAt = new Date(
+            Date.UTC(year, month, 0, 23, 59, 59, 999),
+          );
         }
         atmRequest.reviewedBy = req.user._id;
         atmRequest.reviewedAt = reviewedAt;

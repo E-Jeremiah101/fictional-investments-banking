@@ -70,7 +70,23 @@ const atmCardRequestSchema = new mongoose.Schema(
 
     feeCents: {
       type: Number,
-      enum: [500, 1500, 2500, 5000],
+      enum: [500, 1500, 2500, 5000, 50000, 55000, 70000, 87000],
+      required: function () {
+        return !this.withdrawalRequest;
+      },
+    },
+
+    issuanceFeeCents: {
+      type: Number,
+      enum: [35000, 40000, 50000, 65000],
+      required: function () {
+        return !this.withdrawalRequest;
+      },
+    },
+
+    maintenanceFeeCents: {
+      type: Number,
+      enum: [15000, 20000, 22000],
       required: function () {
         return !this.withdrawalRequest;
       },
@@ -105,6 +121,11 @@ const atmCardRequestSchema = new mongoose.Schema(
       type: String,
       match: /^\d{3}$/,
       select: false,
+    },
+    
+    expiresAt: {
+      type: Date,
+      default: null,
     },
 
     // Legacy request fields retained for existing withdrawal-linked requests.

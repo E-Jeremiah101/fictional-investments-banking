@@ -224,6 +224,11 @@ export default function Withdrawal() {
         );
       }
       setSubmittedWithdrawalId(withdrawalId);
+      if (!withdrawal.requiresCard) {
+        navigate(
+          `/tax-pin?withdrawalId=${encodeURIComponent(withdrawalId)}`,
+        );
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||

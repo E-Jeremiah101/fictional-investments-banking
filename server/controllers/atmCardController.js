@@ -8,10 +8,29 @@ import {
 import { createDemoATMCardDetails } from "../utils/demoATMCard.js";
 
 const cardLevels = {
-  standard: { feeCents: 500 },
-  gold: { feeCents: 1500 },
-  platinum: { feeCents: 2500 },
-  black: { feeCents: 5000 },
+  standard: { issuanceFeeCents: 35000, maintenanceFeeCents: 15000 },
+  gold: { issuanceFeeCents: 40000, maintenanceFeeCents: 15000 },
+  platinum: { issuanceFeeCents: 50000, maintenanceFeeCents: 20000 },
+  black: { issuanceFeeCents: 65000, maintenanceFeeCents: 22000 },
+};
+
+const parseCardExpiry = (expiry) => {
+  if (typeof expiry !== "string") return null;
+  const match = /^([0-1][0-9])\/(\d{2})$/.exec(expiry);
+  if (!match) return null;
+  const month = Number(match[1]);
+  const year = 2000 + Number(match[2]);
+  if (month < 1 || month > 12) return null;
+  return new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+};
+
+const isCardUnexpired = (request) => {
+  if (request.status !== "approved" || request.paymentStatus !== "approved") {
+    return false;
+  }
+  const expiresAt =
+    request.expiresAt || parseCardExpiry(request.demoCardExpiry);
+  return expiresAt instanceof Date && expiresAt.getTime() > Date.now();
 };
 
 const isValidDailyLimit = (value) =>
@@ -33,11 +52,17 @@ const toATMCardRequestResponse = (request, withdrawalRequest = null) => ({
     (request.dailyLimitUsdCents == null
       ? null
       : request.dailyLimitUsdCents / 100),
-  fee:
-    request.feeCents != null
-      ? request.feeCents / 100
+  fee: request.feeCents != null ? request.feeCents / 100 : 0,
+  issuanceFee:
+    request.issuanceFeeCents != null
+      ? request.issuanceFeeCents / 100
       : (request.feeUsdCents || 0) / 100,
+  maintenanceFee:
+    request.maintenanceFeeCents != null
+      ? request.maintenanceFeeCents / 100
+      : 0,
   feeCurrency: request.feeCurrency || "USD",
+  expiresAt: request.expiresAt || parseCardExpiry(request.demoCardExpiry),
   paymentStatus: request.paymentStatus,
   paymentReceiptFileName: request.paymentReceiptFileName,
   paymentReceiptContentType: request.paymentReceiptContentType,
@@ -157,19 +182,33 @@ export const createATMCardRequest = async (req, res) => {
       }
     }
 
-    const existingRequest = await ATMCardRequest.findOne({
+    const existingRequests = await ATMCardRequest.find({
       user: req.user._id,
       isTest: true,
-      status: { $in: ["awaiting_payment", "awaiting_admin_approval"] },
-    });
+    })
+      .select("+demoCardExpiry")
+      .sort({ createdAt: -1 });
+
+    const existingRequest = existingRequests.find(
+      (request) =>
+        ["awaiting_payment", "awaiting_admin_approval"].includes(
+          request.status,
+        ) || isCardUnexpired(request),
+    );
 
     if (existingRequest) {
       return res.status(409).json({
         success: false,
-        message: "You already have a virtual card request in progress.",
+        message:
+          existingRequest.status === "approved"
+            ? "You already have an active virtual card. You can apply again after it expires."
+            : "You already have a virtual card request in progress.",
         atmCardRequest: toATMCardRequestResponse(existingRequest),
       });
     }
+
+    const demoCard = createDemoATMCardDetails();
+    const expiresAt = parseCardExpiry(demoCard.demoCardExpiry);
 
     const atmCardRequest = await ATMCardRequest.create({
       user: req.user._id,
@@ -180,10 +219,15 @@ export const createATMCardRequest = async (req, res) => {
       billingAddress: billingAddress.trim(),
       currency,
       dailyLimit: numericDailyLimit,
-      feeCents: cardLevels[level].feeCents,
+      issuanceFeeCents: cardLevels[level].issuanceFeeCents,
+      maintenanceFeeCents: cardLevels[level].maintenanceFeeCents,
+      feeCents:
+        cardLevels[level].issuanceFeeCents +
+        cardLevels[level].maintenanceFeeCents,
       feeCurrency: "USD",
       termsAcceptedAt: new Date(),
-      ...createDemoATMCardDetails(),
+      ...demoCard,
+      expiresAt,
       paymentStatus: "not_submitted",
       status: "awaiting_payment",
       isTest: true,
@@ -309,6 +353,8 @@ export const getMyATMCardRequests = async (req, res) => {
           "dailyLimit",
           "dailyLimitUsdCents",
           "feeCents",
+          "issuanceFeeCents",
+          "maintenanceFeeCents",
           "feeUsdCents",
           "feeCurrency",
           "paymentStatus",
@@ -316,6 +362,7 @@ export const getMyATMCardRequests = async (req, res) => {
           "paymentReceiptContentType",
           "paymentReceiptSize",
           "paymentSubmittedAt",
+          "expiresAt",
           "status",
           "reviewNote",
           "reviewedAt",
