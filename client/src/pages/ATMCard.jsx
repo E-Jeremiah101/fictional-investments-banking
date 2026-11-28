@@ -1126,7 +1126,7 @@ function CardPreview({
       </div>
 
       <p className="mt-2 text-center text-[10px] text-gray-400">
-        {showBack ? "Tap to see the front" : "Tap to see the back"}
+        {showBack ? "Tap to flip card" : "Tap to flip card"}
       </p>
     </div>
   );
