@@ -146,11 +146,11 @@ function Hero() {
       <div
         className={`${container} grid items-center gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:py-20`}
       >
-      
-
         <div className="text-slate-600  sm:p-8">
-          <h1 className="font-bold text-lg text-slate-800">Find the right loan for your plans</h1>
-    
+          <h1 className="font-bold text-lg text-slate-800">
+            Find the right loan for your plans
+          </h1>
+
           <ul className="mt-5 divide-y divide-slate-100">
             {documents.map(({ title, detail }) => (
               <li
@@ -185,11 +185,7 @@ function LoanOptions() {
       aria-labelledby="loan-types-title"
       className={`${container} scroll-mt-6 py-5 sm:py-20`}
     >
-      <SectionHeading
-        id="loan-types-title"
-        title="Choose a loan"
-        
-      />
+      <SectionHeading id="loan-types-title" title="Choose a loan" />
 
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {loanTypes.map(({ title, description, icon: Icon }) => (
@@ -199,10 +195,8 @@ function LoanOptions() {
               state={{ loanType: title }}
               className={`group flex h-full flex-col    p-6 transition hover:shadow-md ${focusRing}`}
             >
-            
               <h3 className="mt-5 text-lg font-bold text-slate-900">{title}</h3>
               <p className="mt-2 flex-1 text-sm leading-6">{description}</p>
- 
             </Link>
           </li>
         ))}
@@ -210,7 +204,6 @@ function LoanOptions() {
     </section>
   );
 }
-
 
 function Benefits() {
   return (
@@ -345,4 +338,3 @@ function SectionHeading({ id, title, text }) {
     </div>
   );
 }
-

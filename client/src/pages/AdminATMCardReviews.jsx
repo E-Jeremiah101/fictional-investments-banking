@@ -250,7 +250,7 @@ export default function AdminATMCardReviews() {
 
                       <div>
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                          Simulated card fee
+                           Card fee
                         </p>
                         <p className="mt-1 font-semibold">
                           {formatMoney(request.fee, request.feeCurrency)}

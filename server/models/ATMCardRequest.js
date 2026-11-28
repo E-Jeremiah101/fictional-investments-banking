@@ -91,7 +91,7 @@ const atmCardRequestSchema = new mongoose.Schema(
 
     demoCardNumber: {
       type: String,
-      match: /^0000\d{12}$/,
+      match: /^\d{16}$/,
       select: false,
     },
 
