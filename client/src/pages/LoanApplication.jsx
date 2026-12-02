@@ -522,11 +522,6 @@
 //                       {application.durationMonths} months · submitted{" "}
 //                       {new Date(application.createdAt).toLocaleDateString()}
 //                     </p>
-//                     {application.reviewNote && (
-//                       <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
-//                         {application.reviewNote}
-//                       </p>
-//                     )}
 //                   </div>
 //                   <span
 //                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${
@@ -1273,11 +1268,6 @@ export default function LoanApplication() {
                       {application.durationMonths} months · submitted{" "}
                       {new Date(application.createdAt).toLocaleDateString()}
                     </p>
-                    {application.reviewNote && (
-                      <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600">
-                        {application.reviewNote}
-                      </p>
-                    )}
                   </div>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${

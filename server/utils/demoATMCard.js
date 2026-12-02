@@ -47,4 +47,4 @@ export const createDemoATMCardDetails = () => ({
   demoCardExpiry: createDemoCardExpiry(),
   demoCardCcv: String(randomInt(1000)).padStart(3, "0"),
 });
- 
+  

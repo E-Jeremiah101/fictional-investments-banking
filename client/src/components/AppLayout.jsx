@@ -10,7 +10,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   History,
-  ClipboardList,
   Settings,
   CreditCard,
   Bell,
@@ -31,8 +30,12 @@ const navigation = [
   { label: "Loans", to: "/loans", icon: Landmark },
   { label: "Deposit", to: "/deposit", icon: ArrowDownToLine },
   { label: "Withdraw", to: "/withdrawal", icon: ArrowUpFromLine },
+  {
+    label: "Access Profit",
+    to: "/investment-withdrawal",
+    icon: ArrowUpFromLine,
+  },
   { label: "Cards", to: "/cards", icon: CreditCard },
-  { label: "Requests", to: "/my-requests", icon: ClipboardList },
   { label: "Settings", to: "/settings", icon: Settings },
   {
     label: "History",
@@ -105,7 +108,7 @@ export default function AppLayout({ children }) {
     if (path === "/loans") return "Loan services";
     if (path === "/loan-application") return "Loan application";
     if (path === "/withdrawal") return "New withdrawal";
-    if (path === "/my-requests") return "My requests";
+    if (path === "/investment-withdrawal") return "Access profit";
     if (path === "/cards") return "Cards";
     if (path.startsWith("/cards/payment")) return "Virtual Card payment";
     if (path === "/remittance") return "Remittance";

@@ -26,7 +26,6 @@ const toLoanApplicationResponse = (application) => ({
   purpose: application.purpose,
   monthlyNetIncome: application.monthlyNetIncome,
   status: application.status,
-  reviewNote: application.reviewNote || "",
   reviewedAt: application.reviewedAt,
   createdAt: application.createdAt,
   governmentId: fileResponse(application.governmentId),

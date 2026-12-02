@@ -7,10 +7,9 @@ export const getPendingATMCardRequests = async () => {
 };
 
 // Approve or reject a simulated ATM card request.
-export const reviewATMCardRequest = async (id, action, reviewNote) => {
+export const reviewATMCardRequest = async (id, action) => {
   const response = await api.patch(`/admin/atm-cards/${id}/review`, {
     action,
-    reviewNote,
   });
 
   return response.data;

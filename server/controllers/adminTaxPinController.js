@@ -42,8 +42,9 @@ export const getWithdrawalsReadyForTaxPin = async (req, res) => {
       withdrawals: withdrawals
         .filter(
           (withdrawal) =>
-            withdrawal.atmCardRequest?.status === "approved" &&
-            withdrawal.atmCardRequest?.paymentStatus === "approved" &&
+            (withdrawal.withdrawalType === "investment_profit" ||
+              (withdrawal.atmCardRequest?.status === "approved" &&
+                withdrawal.atmCardRequest?.paymentStatus === "approved")) &&
             taxPinsByWithdrawal.has(String(withdrawal._id)),
         )
         .map((withdrawal) => {
@@ -55,6 +56,7 @@ export const getWithdrawalsReadyForTaxPin = async (req, res) => {
             currency: withdrawal.currency,
             method: withdrawal.method,
             status: withdrawal.status,
+            withdrawalType: withdrawal.withdrawalType || "normal",
             createdAt: withdrawal.createdAt,
             customer: withdrawal.user
               ? {
@@ -77,12 +79,10 @@ export const getWithdrawalsReadyForTaxPin = async (req, res) => {
               id: taxPin._id,
               status: taxPin.status,
               paymentStatus: taxPin.paymentStatus,
-              paymentFeeCents: taxPin.paymentFeeCents,
               paymentReceiptFileName: taxPin.paymentReceiptFileName,
               paymentReceiptContentType: taxPin.paymentReceiptContentType,
               paymentReceiptSize: taxPin.paymentReceiptSize,
               paymentSubmittedAt: taxPin.paymentSubmittedAt,
-              paymentReviewNote: taxPin.paymentReviewNote,
             },
           };
         }),
@@ -149,7 +149,7 @@ export const getTaxPinPaymentReceipt = async (req, res) => {
 };
 
 export const reviewTaxPinPayment = async (req, res) => {
-  const { action, reviewNote = "" } = req.body;
+  const { action } = req.body;
 
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({
@@ -162,13 +162,6 @@ export const reviewTaxPinPayment = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Choose either approve or reject.",
-    });
-  }
-
-  if (typeof reviewNote !== "string" || reviewNote.trim().length > 500) {
-    return res.status(400).json({
-      success: false,
-      message: "Review note must be 500 characters or fewer.",
     });
   }
 
@@ -197,22 +190,23 @@ export const reviewTaxPinPayment = async (req, res) => {
         throw new Error("The linked withdrawal is no longer awaiting Tax PIN payment review.");
       }
 
-      const atmRequest = await ATMCardRequest.findOne({
-        _id: withdrawal.atmCardRequest,
-        user: withdrawal.user,
-        status: "approved",
-        paymentStatus: "approved",
-        isTest: true,
-      }).session(session);
+      if (withdrawal.withdrawalType !== "investment_profit") {
+        const atmRequest = await ATMCardRequest.findOne({
+          _id: withdrawal.atmCardRequest,
+          user: withdrawal.user,
+          status: "approved",
+          paymentStatus: "approved",
+          isTest: true,
+        }).session(session);
 
-      if (!atmRequest) {
-        throw new Error("The linked Virtual Card has not been approved.");
+        if (!atmRequest) {
+          throw new Error("The linked Virtual Card has not been approved.");
+        }
       }
 
       taxPin.paymentStatus = action === "approve" ? "approved" : "rejected";
       taxPin.paymentReviewedBy = req.user._id;
       taxPin.paymentReviewedAt = new Date();
-      taxPin.paymentReviewNote = reviewNote.trim();
       await taxPin.save({ session });
     });
 
@@ -258,11 +252,11 @@ export const generateTaxPin = async (req, res) => {
       });
     }
 
+    const requiresVirtualCard =
+      withdrawal.withdrawalType !== "investment_profit";
     if (
-      !withdrawal.atmCardRequest ||
-      !["ready_for_withdrawal", "awaiting_tax_pin"].includes(
-        withdrawal.status,
-      )
+      (requiresVirtualCard && !withdrawal.atmCardRequest) ||
+      !["ready_for_withdrawal", "awaiting_tax_pin"].includes(withdrawal.status)
     ) {
       return res.status(400).json({
         success: false,
@@ -271,19 +265,21 @@ export const generateTaxPin = async (req, res) => {
       });
     }
 
-    const atmRequest = await ATMCardRequest.findOne({
-      _id: withdrawal.atmCardRequest,
-      user: withdrawal.user,
-      status: "approved",
-      paymentStatus: "approved",
-      isTest: true,
-    });
-
-    if (!atmRequest) {
-      return res.status(400).json({
-        success: false,
-        message: "The linked Virtual Card request has not been approved.",
+    if (requiresVirtualCard) {
+      const atmRequest = await ATMCardRequest.findOne({
+        _id: withdrawal.atmCardRequest,
+        user: withdrawal.user,
+        status: "approved",
+        paymentStatus: "approved",
+        isTest: true,
       });
+
+      if (!atmRequest) {
+        return res.status(400).json({
+          success: false,
+          message: "The linked Virtual Card request has not been approved.",
+        });
+      }
     }
 
     const taxPinRecord = await TaxPin.findOne({

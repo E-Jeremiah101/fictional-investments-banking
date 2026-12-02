@@ -70,7 +70,6 @@
 //   const [submitting, setSubmitting] = useState(false);
 //   const [direction, setDirection] = useState("credit");
 //   const [amount, setAmount] = useState("");
-//   const [reason, setReason] = useState("");
 //   const [error, setError] = useState("");
 //   const [notice, setNotice] = useState("");
 //   const [pendingDeactivation, setPendingDeactivation] = useState(null);
@@ -153,11 +152,9 @@
 //       const response = await adjustAdminUserBalance(selectedUser.id, {
 //         direction,
 //         amount: Number(amount),
-//         reason: reason.trim(),
 //       });
 //       setNotice(response.message);
 //       setAmount("");
-//       setReason("");
 //       await refreshSelectedUser();
 //     } catch (err) {
 //       setError(
@@ -465,7 +462,7 @@
 //                         <h3 className="font-bold">Balance adjustment</h3>
 //                         <p className="mt-1 text-sm text-slate-500">
 //                           Every change is labeled in the customer transaction
-//                           history and requires a reason.
+//                           history.
 //                         </p>
 //                       </div>
 //                       <div className="grid gap-4 sm:grid-cols-2">
@@ -501,23 +498,9 @@
 //                           />
 //                         </div>
 //                       </div>
-//                       <div>
-//                         <label className="mb-2 block text-sm font-medium">
-//                           Reason
-//                         </label>
-//                         <textarea
-//                           required
-//                           maxLength={200}
-//                           rows={2}
-//                           value={reason}
-//                           onChange={(event) => setReason(event.target.value)}
-//                           className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm"
-//                           placeholder="Explain why this adjustment is needed"
-//                         />
-//                       </div>
 //                       <button
 //                         type="submit"
-//                         disabled={submitting || !amount || !reason.trim()}
+//                         disabled={submitting || !amount}
 //                         className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
 //                       >
 //                         {submitting
@@ -624,15 +607,10 @@
 //   );
 // }
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  AlertCircle,
-  ArrowDownLeft,
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   RefreshCw,
-  ShieldCheck,
   UserRound,
   Users,
   Wallet,
@@ -644,6 +622,7 @@ import {
   getAdminUserDetails,
   getAdminUsers,
 } from "../services/adminUserService";
+import AdjustmentReceiptFields from "../components/AdjustmentReceiptFields";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 const formatMoney = (amount) =>
@@ -667,16 +646,6 @@ const getLocalDateTime = () => {
   return new Date(now.getTime() - offset).toISOString().slice(0, 16);
 };
 
-const transactionLabel = (type) =>
-  ({
-    deposit: "Deposit",
-    withdrawal: "Withdrawal",
-    adjustment_credit: "Administrator adjustment — credit",
-    adjustment_debit: "Administrator adjustment — debit",
-    investment_earnings_credit: "Investment earnings increase",
-    investment_earnings_debit: "Investment earnings decrease",
-  })[type] || type;
-
 function AdminUserDetail({ label, value }) {
   return (
     <div className="rounded-lg bg-slate-50 p-3">
@@ -698,11 +667,25 @@ export default function AdminUsers() {
   const [selectedId, setSelectedId] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [detailsLoading, setDetailsLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [direction, setDirection] = useState("credit");
   const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
+  const [receiptDetails, setReceiptDetails] = useState({
+    paymentMethodLabel: "Bank transfer",
+    transactionTypeLabel: "Credit",
+    description: "Balance adjustment",
+    senderName: "",
+    senderBankName: "",
+    senderAccountNumber: "",
+    senderWalletName: "",
+    senderWalletAddress: "",
+    recipientName: "",
+    recipientAccountNumber: "",
+    recipientBankName: "",
+    recipientWalletName: "",
+    recipientWalletAddress: "",
+    cryptoAsset: "USDT",
+  });
   const [transactionDate, setTransactionDate] = useState(() =>
     getLocalDateTime(),
   );
@@ -745,7 +728,6 @@ export default function AdminUsers() {
     }
 
     let active = true;
-    setDetailsLoading(true);
     setError("");
 
     getAdminUserDetails(selectedId)
@@ -759,9 +741,6 @@ export default function AdminUsers() {
             err.response?.data?.message || "Unable to load customer details.",
           );
         }
-      })
-      .finally(() => {
-        if (active) setDetailsLoading(false);
       });
 
     return () => {
@@ -790,12 +769,27 @@ export default function AdminUsers() {
       const response = await adjustAdminUserBalance(selectedUser.id, {
         direction,
         amount: Number(amount),
-        reason: reason.trim(),
+        ...receiptDetails,
         transactionDate: new Date(transactionDate).toISOString(),
       });
       setNotice(response.message);
       setAmount("");
-      setReason("");
+      setReceiptDetails({
+        paymentMethodLabel: "Bank transfer",
+        transactionTypeLabel: direction === "credit" ? "Credit" : "Debit",
+        description: "Balance adjustment",
+        senderName: "",
+        senderBankName: "",
+        senderAccountNumber: "",
+        senderWalletName: "",
+        senderWalletAddress: "",
+        recipientName: "",
+        recipientAccountNumber: "",
+        recipientBankName: "",
+        recipientWalletName: "",
+        recipientWalletAddress: "",
+        cryptoAsset: "USDT",
+      });
       setTransactionDate(getLocalDateTime());
       await refreshSelectedUser();
     } catch (err) {
@@ -1100,8 +1094,8 @@ export default function AdminUsers() {
                       <div>
                         <h3 className="font-bold">Balance adjustment</h3>
                         <p className="mt-1 text-sm text-slate-500">
-                          Every change is labeled in the customer transaction
-                          history and requires a reason.
+                          Every change is recorded in the customer transaction
+                          history.
                         </p>
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
@@ -1111,9 +1105,15 @@ export default function AdminUsers() {
                           </label>
                           <select
                             value={direction}
-                            onChange={(event) =>
-                              setDirection(event.target.value)
-                            }
+                            onChange={(event) => {
+                              const nextDirection = event.target.value;
+                              setDirection(nextDirection);
+                              setReceiptDetails((current) => ({
+                                ...current,
+                                transactionTypeLabel:
+                                  nextDirection === "credit" ? "Credit" : "Debit",
+                              }));
+                            }}
                             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"
                           >
                             <option value="credit">Credit</option>
@@ -1155,23 +1155,19 @@ export default function AdminUsers() {
                           transaction history.
                         </p>
                       </div>
-                      <div>
-                        <label className="mb-2 block text-sm font-medium">
-                          Reason
-                        </label>
-                        <textarea
-                          required
-                          maxLength={200}
-                          rows={2}
-                          value={reason}
-                          onChange={(event) => setReason(event.target.value)}
-                          className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm"
-                          placeholder="Explain why this adjustment is needed"
-                        />
-                      </div>
+                      <AdjustmentReceiptFields
+                        direction={direction}
+                        values={receiptDetails}
+                        onChange={(field, value) =>
+                          setReceiptDetails((current) => ({
+                            ...current,
+                            [field]: value,
+                          }))
+                        }
+                      />
                       <button
                         type="submit"
-                        disabled={submitting || !amount || !reason.trim()}
+                        disabled={submitting || !amount}
                         className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {submitting
@@ -1181,81 +1177,6 @@ export default function AdminUsers() {
                     </form>
                   )}
 
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <div className="border-b border-slate-100 p-5">
-                    <h3 className="font-bold">Transaction history</h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Latest {selectedUser.transactions?.length || 0} ledger
-                      entries
-                    </p>
-                  </div>
-                  {!selectedUser.transactions?.length ? (
-                    <p className="p-6 text-sm text-slate-500">
-                      No transactions recorded.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {selectedUser.transactions.map((transaction) => {
-                        const incoming = [
-                          "deposit",
-                          "adjustment_credit",
-                          "investment_earnings_credit",
-                        ].includes(transaction.type);
-
-                        return (
-                          <article
-                            key={transaction.id}
-                            className="flex flex-wrap items-start justify-between gap-3 p-4 sm:px-5"
-                          >
-                            <div className="flex min-w-0 items-start gap-3">
-                              <span
-                                className={`mt-0.5 rounded-lg p-2 ${
-                                  incoming
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-slate-100 text-slate-600"
-                                }`}
-                              >
-                                {incoming ? (
-                                  <ArrowDownLeft size={17} />
-                                ) : (
-                                  <ArrowUpRight size={17} />
-                                )}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold">
-                                  {transactionLabel(transaction.type)}
-                                </p>
-                                <p className="mt-1 break-words text-xs text-slate-500">
-                                  {transaction.description}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-400">
-                                  {formatDate(
-                                    transaction.transactionDate ||
-                                      transaction.createdAt,
-                                  )}{" "}
-                                  · {transaction.status}
-                                </p>
-                              </div>
-                            </div>
-                            <p
-                              className={`text-sm font-bold tabular-nums ${
-                                incoming ? "text-emerald-700" : "text-slate-800"
-                              }`}
-                            >
-                              {incoming ? "+" : "-"}
-                              {formatMoney(transaction.amount)}
-                            </p>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {selectedUser.transactionsLimited && (
-                    <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-                      Showing the latest 100 transactions.
-                    </p>
-                  )}
-                </section>
               </>
             ) : (
               <div className="flex min-h-48 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">

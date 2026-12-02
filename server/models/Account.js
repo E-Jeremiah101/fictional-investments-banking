@@ -41,6 +41,12 @@ const accountSchema = new mongoose.Schema(
       default: "inactive",
     },
 
+    investmentTier: {
+      type: String,
+      enum: ["basic", "gold", "platinum", "vip"],
+      default: "basic",
+    },
+
     earningsCents: {
       type: Number,
       default: 0,
@@ -49,6 +55,27 @@ const accountSchema = new mongoose.Schema(
         validator: Number.isSafeInteger,
         message: "Investment earnings must be a whole number of USD cents.",
       },
+    },
+
+    investmentEarningsBalanceAdjusted: {
+      type: Boolean,
+      default: false,
+    },
+
+    reservedInvestmentWithdrawalCents: {
+      type: Number,
+      default: 0,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Reserved investment withdrawals must be whole USD cents.",
+      },
+    },
+
+    activeWithdrawalRequest: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "WithdrawalRequest",
+      default: null,
     },
 
     currency: {

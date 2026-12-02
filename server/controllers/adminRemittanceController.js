@@ -6,6 +6,7 @@ import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import ATMCardRequest from "../models/ATMCardRequest.js";
 import TaxPin from "../models/TaxPin.js";
+import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
 import {
   getPaymentReceiptMimeType,
   sanitizeReceiptFileName,
@@ -93,19 +94,12 @@ export const getRemittancePaymentReceipt = async (req, res) => {
 
 // Approve or reject a simulated remittance request
 export const reviewRemittanceRequest = async (req, res) => {
-  const { decision, reviewNote = "" } = req.body;
+  const { decision } = req.body;
 
   if (!["approve", "reject"].includes(decision)) {
     return res.status(400).json({
       success: false,
       message: "Decision must be approve or reject.",
-    });
-  }
-
-  if (typeof reviewNote !== "string" || reviewNote.trim().length > 500) {
-    return res.status(400).json({
-      success: false,
-      message: "Review note must be 500 characters or fewer.",
     });
   }
 
@@ -149,17 +143,26 @@ export const reviewRemittanceRequest = async (req, res) => {
         isTest: true,
       }).session(session);
 
-      const atmRequest = await ATMCardRequest.findOne({
-        withdrawalRequest: withdrawal._id,
-        user: withdrawal.user,
-        status: "approved",
-        paymentStatus: "approved",
-        isTest: true,
-      }).session(session);
+      const atmRequest =
+        withdrawal.withdrawalType === "investment_profit"
+          ? null
+          : await ATMCardRequest.findOne({
+              $or: [
+                { _id: withdrawal.atmCardRequest },
+                { withdrawalRequest: withdrawal._id },
+              ],
+              user: withdrawal.user,
+              status: "approved",
+              paymentStatus: "approved",
+              isTest: true,
+            }).session(session);
 
-      if (!taxPin || !atmRequest) {
+      if (
+        !taxPin ||
+        (withdrawal.withdrawalType !== "investment_profit" && !atmRequest)
+      ) {
         const error = new Error(
-          "Tax PIN verification or Virtual Card approval is missing.",
+          "Tax PIN verification or the required Virtual Card approval is missing.",
         );
         error.statusCode = 400;
         throw error;
@@ -183,7 +186,7 @@ export const reviewRemittanceRequest = async (req, res) => {
       }
 
       if (decision === "approve") {
-        const account = await Account.findOne({
+        let account = await Account.findOne({
           _id: withdrawal.account,
           user: withdrawal.user,
           accountStatus: "active",
@@ -198,35 +201,119 @@ export const reviewRemittanceRequest = async (req, res) => {
           throw error;
         }
 
-        if (account.balanceCents < withdrawal.amountCents) {
+        account = await ensureInvestmentEarningsExcludedFromBalance(
+          account,
+          session,
+        );
+
+        const isInvestmentWithdrawal =
+          withdrawal.withdrawalType === "investment_profit";
+        if (
+          !isInvestmentWithdrawal &&
+          account.balanceCents < withdrawal.amountCents
+        ) {
           const error = new Error("Insufficient account balance.");
           error.statusCode = 400;
+          throw error;
+        }
+        if (
+          isInvestmentWithdrawal &&
+          (account.earningsCents || 0) < withdrawal.amountCents
+        ) {
+          const error = new Error(
+            "The available demo investment profit is insufficient.",
+          );
+          error.statusCode = 400;
+          throw error;
+        }
+        if (
+          isInvestmentWithdrawal &&
+          account.reservedInvestmentWithdrawalCents < withdrawal.amountCents
+        ) {
+          const error = new Error(
+            "The reserved demo investment amount is unavailable.",
+          );
+          error.statusCode = 409;
           throw error;
         }
 
         // Deduct the simulated withdrawal amount only after
         // the admin approves the complete simulation workflow.
-        account.balanceCents -= withdrawal.amountCents;
+        if (isInvestmentWithdrawal) {
+          account.earningsCents -= withdrawal.amountCents;
+          account.reservedInvestmentWithdrawalCents -= withdrawal.amountCents;
+        } else {
+          account.balanceCents -= withdrawal.amountCents;
+        }
+        account.activeWithdrawalRequest = null;
         await account.save({ session });
 
         withdrawal.status = "approved";
         transaction.status = "successful";
+        transaction.description =
+          isInvestmentWithdrawal
+            ? "Investment profit withdrawal"
+            : "Completed withdrawal";
+        transaction.transactionTypeLabel = "Withdrawal";
+        transaction.paymentMethodLabel =
+          withdrawal.method === "crypto" ? "Cryptocurrency" : "Bank transfer";
+        transaction.recipientName = withdrawal.bankAccountName || "";
+        transaction.recipientAccountNumber =
+          withdrawal.bankAccountNumber || "";
+        transaction.recipientBankName = withdrawal.bankName || "";
+        if (withdrawal.method === "crypto") {
+          transaction.recipientName = "External wallet";
+          transaction.recipientWalletName = "External wallet";
+          transaction.recipientWalletAddress = withdrawal.walletAddress || "";
+          transaction.cryptoAsset = withdrawal.asset || "";
+        }
       } else {
+        if (withdrawal.withdrawalType === "investment_profit") {
+          const account = await Account.findOneAndUpdate(
+            {
+              _id: withdrawal.account,
+              user: withdrawal.user,
+              isTest: true,
+              reservedInvestmentWithdrawalCents: {
+                $gte: withdrawal.amountCents,
+              },
+            },
+            {
+              $inc: {
+                reservedInvestmentWithdrawalCents: -withdrawal.amountCents,
+              },
+            },
+            { new: true, session, runValidators: true },
+          );
+          if (!account) {
+            const error = new Error(
+              "The reserved demo investment amount could not be released.",
+            );
+            error.statusCode = 409;
+            throw error;
+          }
+        }
+
         withdrawal.status = "rejected";
         transaction.status = "failed";
-        transaction.rejectionReason =
-          reviewNote.trim() || "Remittance  rejected.";
       }
+
+      await Account.updateOne(
+        {
+          _id: withdrawal.account,
+          activeWithdrawalRequest: withdrawal._id,
+        },
+        { $set: { activeWithdrawalRequest: null } },
+        { session },
+      );
 
       remittance.status = decision === "approve" ? "approved" : "rejected";
 
       remittance.reviewedBy = req.user._id;
       remittance.reviewedAt = new Date();
-      remittance.reviewNote = reviewNote.trim();
 
       withdrawal.reviewedBy = req.user._id;
       withdrawal.reviewedAt = new Date();
-      withdrawal.reviewNote = reviewNote.trim();
 
       transaction.reviewedBy = req.user._id;
       transaction.reviewedAt = new Date();

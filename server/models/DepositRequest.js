@@ -40,6 +40,41 @@ const depositRequestSchema = new mongoose.Schema(
       required: true,
     },
 
+    senderName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderBankName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderAccountNumber: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      default: "",
+    },
+
+    senderWalletName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderWalletAddress: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
+
     purpose: {
       type: String,
       enum: ["standard", "trading_activation"],
@@ -116,12 +151,6 @@ const depositRequestSchema = new mongoose.Schema(
       default: null,
     },
 
-    reviewNote: {
-      type: String,
-      trim: true,
-      maxlength: 300,
-      default: "",
-    },
   },
   {
     timestamps: true,

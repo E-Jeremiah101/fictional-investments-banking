@@ -49,6 +49,98 @@ const transactionSchema = new mongoose.Schema(
       default: "",
     },
 
+    senderName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderBankName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderAccountNumber: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      default: "",
+    },
+
+    senderWalletName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    senderWalletAddress: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
+
+    recipientName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    recipientAccountNumber: {
+      type: String,
+      trim: true,
+      maxlength: 64,
+      default: "",
+    },
+
+    recipientBankName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    recipientWalletName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    recipientWalletAddress: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
+    },
+
+    paymentMethodLabel: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: "",
+    },
+
+    transactionTypeLabel: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    cryptoAsset: {
+      type: String,
+      uppercase: true,
+      trim: true,
+      maxlength: 10,
+      default: "",
+    },
+
     // Transaction amount in USD cents.
     // Example: $100.00 = 10000 cents.
     amountCents: {
@@ -76,7 +168,12 @@ const transactionSchema = new mongoose.Schema(
 
     source: {
       type: String,
-      enum: ["bank_transfer", "crypto", "admin_adjustment"],
+      enum: [
+        "bank_transfer",
+        "crypto",
+        "admin_adjustment",
+        "investment_profit",
+      ],
       required: true,
     },
 
@@ -104,12 +201,6 @@ const transactionSchema = new mongoose.Schema(
       default: null,
     },
 
-    rejectionReason: {
-      type: String,
-      trim: true,
-      maxlength: 300,
-      default: "",
-    },
   },
   {
     timestamps: true,

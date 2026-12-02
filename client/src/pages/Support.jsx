@@ -5,8 +5,6 @@ import {
   ArrowUpFromLine,
   ChevronDown,
   CircleHelp,
-  ClipboardList,
-  CreditCard,
   LockKeyhole,
   Search,
   ShieldCheck,
@@ -28,7 +26,7 @@ const articles = [
     category: "Withdrawals",
     question: "How do I request a withdrawal?",
     answer:
-      "Open Withdrawals, enter the requested details, and submit your request. You can follow its progress from My requests.",
+      "Open Withdrawals, enter the requested details, and submit your request. You can follow regular and investment withdrawal progress in Withdrawal activity.",
     link: "/withdrawal",
     linkLabel: "Go to withdrawals",
   },
@@ -44,9 +42,9 @@ const articles = [
     category: "Account",
     question: "Where can I check the status of a request?",
     answer:
-      "Open My requests to review submitted requests and their latest available status.",
-    link: "/my-requests",
-    linkLabel: "View my requests",
+      "Open Withdrawals to review regular and investment withdrawal activity and its latest status.",
+    link: "/withdrawal#activity",
+    linkLabel: "View withdrawal activity",
   },
   {
     category: "Security",
@@ -63,7 +61,7 @@ const quickLinks = [
   { label: "Account & wallet", description: "Review your account details", to: "/dashboard?tab=wallet", icon: Wallet },
   { label: "Deposits", description: "Start or review a deposit", to: "/deposit", icon: ArrowDownToLine },
   { label: "Withdrawals", description: "Submit a withdrawal request", to: "/withdrawal", icon: ArrowUpFromLine },
-  { label: "My requests", description: "Track submitted requests", to: "/my-requests", icon: ClipboardList },
+  { label: "Withdrawal activity", description: "Track withdrawal requests", to: "/withdrawal#activity", icon: ArrowUpFromLine },
 ];
 
 export default function Support() {

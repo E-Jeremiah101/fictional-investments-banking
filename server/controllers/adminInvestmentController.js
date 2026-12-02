@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
+import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
+import { validateAdjustmentReceiptDetails } from "../utils/adjustmentCounterparty.js";
 
 const MAX_ADJUSTMENT_CENTS = 100_000_000;
 
@@ -12,30 +14,40 @@ export const getAdminInvestors = async (req, res) => {
       tradingStatus: "active",
       accountStatus: "active",
     })
-      .select("user accountNumber balanceCents earningsCents currency tradingStatus")
+      .select(
+        "user accountNumber balanceCents earningsCents investmentEarningsBalanceAdjusted currency tradingStatus investmentTier",
+      )
       .populate("user", "firstName lastName email accountStatus")
       .sort({ updatedAt: -1 })
       .lean();
 
-    return res.status(200).json({
-      success: true,
-      investors: accounts
-        .filter(
-          (account) =>
-            account.user && account.user.accountStatus === "active",
-        )
-        .map((account) => ({
+    const activeAccounts = accounts.filter(
+      (account) => account.user && account.user.accountStatus === "active",
+    );
+    const investors = await Promise.all(
+      activeAccounts.map(async (account) => {
+        const adjustedAccount =
+          await ensureInvestmentEarningsExcludedFromBalance(account);
+
+        return {
           id: account.user._id,
           firstName: account.user.firstName,
           lastName: account.user.lastName,
           email: account.user.email,
           accountNumber: account.accountNumber,
-          balanceCents: account.balanceCents,
-          balance: account.balanceCents / 100,
-          earningsCents: account.earningsCents || 0,
-          earnings: (account.earningsCents || 0) / 100,
-          currency: account.currency,
-        })),
+          balanceCents: adjustedAccount.balanceCents,
+          balance: adjustedAccount.balanceCents / 100,
+          earningsCents: adjustedAccount.earningsCents || 0,
+          earnings: (adjustedAccount.earningsCents || 0) / 100,
+          tier: adjustedAccount.investmentTier || "basic",
+          currency: adjustedAccount.currency,
+        };
+      }),
+    );
+
+    return res.status(200).json({
+      success: true,
+      investors,
     });
   } catch (error) {
     console.error("Get admin investors error:", error);
@@ -46,9 +58,59 @@ export const getAdminInvestors = async (req, res) => {
   }
 };
 
+export const updateInvestorTier = async (req, res) => {
+  const { id } = req.params;
+  const { tier } = req.body || {};
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid user ID.",
+    });
+  }
+  if (!["gold", "platinum", "vip"].includes(tier)) {
+    return res.status(400).json({
+      success: false,
+      message: "Choose Gold, Platinum, or VIP.",
+    });
+  }
+
+  try {
+    const account = await Account.findOneAndUpdate(
+      {
+        user: id,
+        isTest: true,
+        accountStatus: "active",
+        tradingStatus: "active",
+      },
+      { $set: { investmentTier: tier } },
+      { new: true, runValidators: true },
+    );
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "Active investor account not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Investment account upgraded to ${tier.toUpperCase()}.`,
+      tier: account.investmentTier,
+    });
+  } catch (error) {
+    console.error("Update investor tier error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update investment account tier.",
+    });
+  }
+};
+
 export const adjustInvestorEarnings = async (req, res) => {
   const { id } = req.params;
-  const { direction, amount, reason } = req.body;
+  const { direction, amount } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({
@@ -63,6 +125,17 @@ export const adjustInvestorEarnings = async (req, res) => {
     });
   }
 
+  const receiptDetails = validateAdjustmentReceiptDetails(
+    req.body,
+    direction === "increase" ? "credit" : "debit",
+  );
+  if (receiptDetails.error) {
+    return res.status(400).json({
+      success: false,
+      message: receiptDetails.error,
+    });
+  }
+
   const numericAmount = Number(amount);
   const amountCents = Math.round(numericAmount * 100);
   if (
@@ -74,16 +147,6 @@ export const adjustInvestorEarnings = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Enter a valid adjustment amount up to $1,000,000.00.",
-    });
-  }
-  if (
-    typeof reason !== "string" ||
-    !reason.trim() ||
-    reason.trim().length > 200
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Provide an adjustment reason (up to 200 characters).",
     });
   }
 
@@ -115,39 +178,36 @@ export const adjustInvestorEarnings = async (req, res) => {
         throw error;
       }
 
-      const currentEarningsCents = account.earningsCents || 0;
-      if (direction === "decrease" && amountCents > currentEarningsCents) {
-        const error = new Error("Decrease cannot exceed current earnings.");
-        error.statusCode = 400;
-        throw error;
-      }
-      if (direction === "decrease" && amountCents > account.balanceCents) {
+      const currentAccount =
+        await ensureInvestmentEarningsExcludedFromBalance(account, session);
+      const currentEarningsCents = currentAccount.earningsCents || 0;
+      const availableEarningsCents =
+        currentEarningsCents -
+        (currentAccount.reservedInvestmentWithdrawalCents || 0);
+      if (direction === "decrease" && amountCents > availableEarningsCents) {
         const error = new Error(
-          "Decrease cannot exceed the customer's current balance.",
+          "Decrease cannot exceed unreserved investment earnings.",
         );
         error.statusCode = 400;
         throw error;
       }
-
       const earningsChange =
         direction === "increase" ? amountCents : -amountCents;
-      const balanceChange = earningsChange;
-      account.earningsCents = currentEarningsCents + earningsChange;
-      account.balanceCents += balanceChange;
-      await account.save({ session });
+      currentAccount.earningsCents = currentEarningsCents + earningsChange;
+      await currentAccount.save({ session });
 
       const [transaction] = await Transaction.create(
         [
           {
-            account: account._id,
+            account: currentAccount._id,
             user: user._id,
             type:
               direction === "increase"
                 ? "investment_earnings_credit"
                 : "investment_earnings_debit",
-            description: `Administrator ${direction}d investment earnings: ${reason.trim()}`,
+            ...receiptDetails.details,
             amountCents,
-            currency: account.currency,
+            currency: currentAccount.currency,
             status: "successful",
             source: "admin_adjustment",
             reviewedBy: req.user._id,
@@ -159,10 +219,10 @@ export const adjustInvestorEarnings = async (req, res) => {
       );
 
       result = {
-        earningsCents: account.earningsCents,
-        earnings: account.earningsCents / 100,
-        balanceCents: account.balanceCents,
-        balance: account.balanceCents / 100,
+        earningsCents: currentAccount.earningsCents,
+        earnings: currentAccount.earningsCents / 100,
+        balanceCents: currentAccount.balanceCents,
+        balance: currentAccount.balanceCents / 100,
         transaction: {
           id: transaction._id,
           type: transaction.type,
@@ -176,7 +236,7 @@ export const adjustInvestorEarnings = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Investment earnings ${direction}d and account balance updated.`,
+      message: `Investment earnings ${direction}d. Account balance was not changed.`,
       result,
     });
   } catch (error) {

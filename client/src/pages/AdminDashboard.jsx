@@ -52,7 +52,7 @@ const shortcutLinks = [
     to: "/admin/remittances",
   },
   {
-    label: "ATM card reviews",
+    label: "Virtual card reviews",
     description: "Review card payment receipt",
     icon: CreditCard,
     color: "bg-orange-50 text-orange-600",
@@ -154,27 +154,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Stat cards */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          title="Pending deposits"
-          value={requests.length.toString()}
-          icon={Clock3}
-          color="bg-blue-50 text-blue-600"
-        />
-        <StatCard
-          title="Pending demo value"
-          value={formatMoney(pendingTotal)}
-          icon={Wallet}
-          color="bg-violet-50 text-violet-600"
-        />
-        <StatCard
-          title="Review workspace"
-          value="Deposits"
-          icon={ShieldCheck}
-          color="bg-emerald-50 text-emerald-600"
-        />
-      </section>
+
 
       {/* Shortcuts */}
       <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -182,9 +162,6 @@ export default function AdminDashboard() {
           <h3 className="text-sm font-bold text-slate-900">
             Approval workspace
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Choose an area to manage customer requests.
-          </p>
         </div>
 
         <div className="grid gap-3 p-5 sm:grid-cols-2">
@@ -310,7 +287,7 @@ function EmptyState() {
         No pending requests
       </p>
       <p className="mt-1 text-[12px] text-slate-500">
-        New customer deposit requests will appear here.
+        New client deposit requests will appear here.
       </p>
     </div>
   );

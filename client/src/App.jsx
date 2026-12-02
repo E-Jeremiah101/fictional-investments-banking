@@ -32,7 +32,7 @@ import AdminRemittances from "./pages/AdminRemittances.jsx";
 import AdminTaxPins from "./pages/AdminTaxPins";
 import AdminUsers from "./pages/AdminUsers";
 import Withdrawal from "./pages/Withdrawal";
-import MyRequests from "./pages/MyRequests";
+import InvestmentWithdrawal from "./pages/InvestmentWithdrawal";
 import Investments from "./pages/Investments";
 import AdminInvestments from "./pages/AdminInvestments";
 import AdminPaymentInstructions from "./pages/AdminPaymentInstructions";
@@ -125,7 +125,14 @@ function AppRoutes() {
         <Route path="/loan-application" element={<LoanApplication />} />
         <Route path="/deposit" element={<Deposit />} />
         <Route path="/withdrawal" element={<Withdrawal />} />
-        <Route path="/my-requests" element={<MyRequests />} />
+        <Route
+          path="/investment-withdrawal"
+          element={<InvestmentWithdrawal />}
+        />
+        <Route
+          path="/my-requests"
+          element={<Navigate to="/withdrawal" replace />}
+        />
         <Route path="/cards" element={<ATMCard />} />
         <Route path="/cards/payment/:id" element={<ATMCardPayment />} />
         <Route path="/remittance" element={<Remittance />} />

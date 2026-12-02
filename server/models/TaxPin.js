@@ -41,12 +41,6 @@ const taxPinSchema = new mongoose.Schema(
       index: true,
     },
 
-    paymentFeeCents: {
-      type: Number,
-      default: 40000,
-      min: 0,
-    },
-
     paymentReceiptData: {
       type: Buffer,
     },
@@ -82,13 +76,6 @@ const taxPinSchema = new mongoose.Schema(
     paymentReviewedAt: {
       type: Date,
       default: null,
-    },
-
-    paymentReviewNote: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-      default: "",
     },
 
     attempts: {

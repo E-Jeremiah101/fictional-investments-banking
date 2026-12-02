@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
+import {
+  validateAdjustmentReceiptDetails,
+} from "../utils/adjustmentCounterparty.js";
+import maskAccountNumber from "../utils/maskAccountNumber.js";
 
 const PAGE_SIZE = 25;
 const MAX_ADJUSTMENT_CENTS = 100_000_000;
@@ -11,6 +15,21 @@ const formatTransaction = (transaction) => ({
   reference: transaction.reference,
   type: transaction.type,
   description: transaction.description,
+  senderName: transaction.senderName,
+  senderBankName: transaction.senderBankName,
+  senderAccountNumber: maskAccountNumber(transaction.senderAccountNumber),
+  senderWalletName: transaction.senderWalletName,
+  senderWalletAddress: transaction.senderWalletAddress,
+  recipientName: transaction.recipientName,
+  recipientAccountNumber: maskAccountNumber(
+    transaction.recipientAccountNumber,
+  ),
+  recipientBankName: transaction.recipientBankName,
+  recipientWalletName: transaction.recipientWalletName,
+  recipientWalletAddress: transaction.recipientWalletAddress,
+  paymentMethodLabel: transaction.paymentMethodLabel,
+  transactionTypeLabel: transaction.transactionTypeLabel,
+  cryptoAsset: transaction.cryptoAsset,
   amount: transaction.amountCents / 100,
   amountCents: transaction.amountCents,
   currency: transaction.currency,
@@ -199,7 +218,7 @@ export const getAdminUserDetails = async (req, res) => {
 
 export const adjustAdminUserBalance = async (req, res) => {
   const { id } = req.params;
-  const { direction, amount, reason, transactionDate } = req.body; //i added transactionDate for testing
+  const { direction, amount, transactionDate } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({
@@ -212,6 +231,14 @@ export const adjustAdminUserBalance = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Choose credit or debit.",
+    });
+  }
+
+  const receiptDetails = validateAdjustmentReceiptDetails(req.body, direction);
+  if (receiptDetails.error) {
+    return res.status(400).json({
+      success: false,
+      message: receiptDetails.error,
     });
   }
 
@@ -230,18 +257,6 @@ export const adjustAdminUserBalance = async (req, res) => {
     });
   }
 
-  if (
-    typeof reason !== "string" ||
-    !reason.trim() ||
-    reason.trim().length > 200
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Provide an adjustment reason (up to 200 characters).",
-    });
-  }
-
-  // Validate the administrator-selected transaction date.testing
   let selectedTransactionDate = new Date();
 
   if (transactionDate !== undefined) {
@@ -314,7 +329,7 @@ export const adjustAdminUserBalance = async (req, res) => {
             user: user._id,
             type:
               direction === "credit" ? "adjustment_credit" : "adjustment_debit",
-            description: `Administrator adjustment (${direction}): ${reason.trim()}`,
+            ...receiptDetails.details,
             amountCents,
             currency: account.currency,
             status: "successful",
@@ -402,8 +417,6 @@ export const getAdminTransactions = async (req, res) => {
         transactionDate: transaction.transactionDate || transaction.createdAt,
 
         reviewedAt: transaction.reviewedAt,
-        rejectionReason: transaction.rejectionReason,
-
         user: transaction.user
           ? {
               id: transaction.user._id,

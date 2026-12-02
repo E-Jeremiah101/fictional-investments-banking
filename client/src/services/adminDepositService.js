@@ -5,10 +5,9 @@ export const getPendingDeposits = async () => {
   return response.data;
 };
 
-export const reviewDeposit = async (id, action, reviewNote = "") => {
+export const reviewDeposit = async (id, action) => {
   const response = await api.patch(`/admin/deposits/${id}/review`, {
     action,
-    reviewNote,
   });
 
   return response.data;

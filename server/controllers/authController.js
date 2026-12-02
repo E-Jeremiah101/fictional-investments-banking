@@ -152,6 +152,7 @@ export const register = async (req, res) => {
         accountCategory,
         currency: "USD",
         balanceCents: 0,
+        investmentEarningsBalanceAdjusted: true,
         isTest: true,
       });
     } catch (error) {

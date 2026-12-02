@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, TrendingUp, Wallet } from "lucide-react";
+import { TrendingUp, Wallet } from "lucide-react";
 import {
   adjustInvestorEarnings,
   getAdminInvestors,
+  updateInvestorTier,
 } from "../services/investmentService.js";
+import AdjustmentReceiptFields from "../components/AdjustmentReceiptFields.jsx";
+
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -17,11 +20,27 @@ export default function AdminInvestments() {
   const [selectedId, setSelectedId] = useState("");
   const [direction, setDirection] = useState("increase");
   const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [receiptDetails, setReceiptDetails] = useState({
+    paymentMethodLabel: "Bank transfer",
+    transactionTypeLabel: "Earnings credit",
+    description: "Investment earnings adjustment",
+    senderName: "",
+    senderBankName: "",
+    senderAccountNumber: "",
+    senderWalletName: "",
+    senderWalletAddress: "",
+    recipientName: "",
+    recipientAccountNumber: "",
+    recipientBankName: "",
+    recipientWalletName: "",
+    recipientWalletAddress: "",
+    cryptoAsset: "USDT",
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [tier, setTier] = useState("gold");
+  const [updatingTier, setUpdatingTier] = useState(false);
 
   const loadInvestors = useCallback(async () => {
     try {
@@ -36,8 +55,6 @@ export default function AdminInvestments() {
       setError(
         err.response?.data?.message || "Unable to load active investors.",
       );
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -55,23 +72,13 @@ export default function AdminInvestments() {
             err.response?.data?.message || "Unable to load active investors.",
           );
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
-
     return () => {
       active = false;
     };
   }, []);
 
   const selectedInvestor = investors.find((user) => user.id === selectedId);
-
-  const handleRefresh = () => {
-    setLoading(true);
-    setError("");
-    loadInvestors();
-  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -84,11 +91,27 @@ export default function AdminInvestments() {
       const response = await adjustInvestorEarnings(selectedId, {
         direction,
         amount: Number(amount),
-        reason: reason.trim(),
+        ...receiptDetails,
       });
       setNotice(response.message);
       setAmount("");
-      setReason("");
+      setReceiptDetails({
+        paymentMethodLabel: "Bank transfer",
+        transactionTypeLabel:
+          direction === "increase" ? "Earnings credit" : "Earnings debit",
+        description: "Investment earnings adjustment",
+        senderName: "",
+        senderBankName: "",
+        senderAccountNumber: "",
+        senderWalletName: "",
+        senderWalletAddress: "",
+        recipientName: "",
+        recipientAccountNumber: "",
+        recipientBankName: "",
+        recipientWalletName: "",
+        recipientWalletAddress: "",
+        cryptoAsset: "USDT",
+      });
       await loadInvestors();
     } catch (err) {
       setError(
@@ -100,26 +123,29 @@ export default function AdminInvestments() {
     }
   };
 
+  const handleTierUpdate = async (event) => {
+    event.preventDefault();
+    if (!selectedInvestor) return;
+    setUpdatingTier(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await updateInvestorTier(selectedInvestor.id, tier);
+      setNotice(response.message);
+      await loadInvestors();
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to update this investor's account tier.",
+      );
+    } finally {
+      setUpdatingTier(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Investment management
-          </h1>
- 
-        </div>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw size={15} />
-          Refresh
-        </button>
-      </header>
+
 
 
       {error && (
@@ -143,11 +169,9 @@ export default function AdminInvestments() {
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="border-b border-slate-100 p-5">
             <h2 className="font-bold text-slate-900">Active investors</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {investors.length} active trading account
-              {investors.length === 1 ? "" : "s"}
-            </p>
+
           </div>
+
           {investors.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">
               No active trading accounts yet. Approving a customer's activation
@@ -159,7 +183,14 @@ export default function AdminInvestments() {
                 <button
                   type="button"
                   key={investor.id}
-                  onClick={() => setSelectedId(investor.id)}
+                  onClick={() => {
+                    setSelectedId(investor.id);
+                    setTier(
+                      investor.tier && investor.tier !== "basic"
+                        ? investor.tier
+                        : "gold",
+                    );
+                  }}
                   className={`flex w-full items-center justify-between gap-4 p-4 text-left hover:bg-slate-50 ${
                     selectedId === investor.id ? "bg-blue-50" : ""
                   }`}
@@ -169,7 +200,8 @@ export default function AdminInvestments() {
                       {investor.firstName} {investor.lastName}
                     </span>
                     <span className="mt-1 block truncate text-xs text-slate-500">
-                      {investor.email} · {investor.accountNumber}
+                      {investor.email} · {investor.accountNumber} ·{" "}
+                      {(investor.tier || "basic").toUpperCase()}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
@@ -210,13 +242,51 @@ export default function AdminInvestments() {
                     {formatMoney(selectedInvestor.balance)}
                   </p>
                 </div>
+
               </div>
+              <form onSubmit={handleTierUpdate} className="mt-5 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Investment account tier
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Current tier: {(selectedInvestor.tier || "basic").toUpperCase()}
+                </p>
+                <label className="block text-sm font-medium text-slate-700">
+                  Upgrade to
+                  <select
+                    value={tier}
+                    onChange={(event) => setTier(event.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+                  >
+                    <option value="gold">Gold</option>
+                    <option value="platinum">Platinum</option>
+                    <option value="vip">VIP</option>
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  disabled={updatingTier}
+                  className="w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60"
+                >
+                  {updatingTier ? "Updating…" : "Update account tier"}
+                </button>
+              </form>
               <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                 <label className="block text-sm font-medium text-slate-700">
                   Adjustment
                   <select
                     value={direction}
-                    onChange={(event) => setDirection(event.target.value)}
+                    onChange={(event) => {
+                      const nextDirection = event.target.value;
+                      setDirection(nextDirection);
+                      setReceiptDetails((current) => ({
+                        ...current,
+                        transactionTypeLabel:
+                          nextDirection === "increase"
+                            ? "Earnings credit"
+                            : "Earnings debit",
+                      }));
+                    }}
                     className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
                   >
                     <option value="increase">Increase earnings</option>
@@ -237,18 +307,16 @@ export default function AdminInvestments() {
                     placeholder="0.00"
                   />
                 </label>
-                <label className="block text-sm font-medium text-slate-700">
-                  Reason
-                  <input
-                    type="text"
-                    maxLength={200}
-                    required
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5"
-                    placeholder="Adjustment note"
-                  />
-                </label>
+                <AdjustmentReceiptFields
+                  direction={direction === "increase" ? "credit" : "debit"}
+                  values={receiptDetails}
+                  onChange={(field, value) =>
+                    setReceiptDetails((current) => ({
+                      ...current,
+                      [field]: value,
+                    }))
+                  }
+                />
                 <button
                   type="submit"
                   disabled={submitting}
@@ -265,6 +333,8 @@ export default function AdminInvestments() {
           )}
         </section>
       </div>
+
+    
     </div>
   );
 }

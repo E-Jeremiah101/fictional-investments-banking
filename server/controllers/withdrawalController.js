@@ -4,14 +4,8 @@ import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import ATMCardRequest from "../models/ATMCardRequest.js";
 import TaxPin from "../models/TaxPin.js";
-
-const SUPPORTED_ASSETS = {
-  BTC: "bitcoin",
-  ETH: "ethereum",
-  USDT: "tether",
-  USDC: "usd-coin",
-  SOL: "solana",
-};
+import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
+import { SUPPORTED_CRYPTO_ASSETS } from "../utils/cryptoAssets.js";
 
 const IBAN_COUNTRY_CODES = new Set(
   "AD AE AL AT AZ BA BE BG BH BI BR BY CH CR CY CZ DE DJ DK DO EE EG ES FI FK FO FR GB GE GI GL GR GT HR HU IE IL IQ IS IT JO KW KZ LB LC LI LT LU LV LY MC MD ME MK MN MR MT MU NL NO OM PK PL PS PT QA RO RS SA SC SD SE SI SK SM SO ST SV TL TN TR UA VA VG XK".split(
@@ -65,71 +59,9 @@ const isValidIban = (iban, countryCode) => {
   return remainder === 1;
 };
 
-// Retrieve the latest available cryptocurrency price in USD.
-const getCryptoUsdPrice = async (asset) => {
-  const coinId = SUPPORTED_ASSETS[asset];
-
-  if (!coinId) {
-    throw new Error("Unsupported cryptocurrency.");
-  }
-
-  const url = new URL("https://api.coingecko.com/api/v3/simple/price");
-
-  url.searchParams.set("ids", coinId);
-  url.searchParams.set("vs_currencies", "usd");
-  url.searchParams.set("include_last_updated_at", "true");
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Cryptocurrency price service returned status ${response.status}.`,
-      );
-    }
-
-    const data = await response.json();
-    const coinData = data[coinId];
-
-    const price = Number(coinData?.usd);
-    const updatedAt = Number(coinData?.last_updated_at);
-
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error("Unable to retrieve a valid cryptocurrency price.");
-    }
-
-    if (!Number.isFinite(updatedAt) || updatedAt <= 0) {
-      throw new Error("Cryptocurrency price timestamp is unavailable.");
-    }
-
-    // Do not accept a price older than two minutes.
-    const priceAge = Date.now() / 1000 - updatedAt;
-
-    if (priceAge > 120 || priceAge < -30) {
-      throw new Error(
-        "The cryptocurrency price is outdated. Please try again shortly.",
-      );
-    }
-
-    return {
-      price,
-      updatedAt: new Date(updatedAt * 1000),
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
-};
-
 export const createWithdrawalRequest = async (req, res) => {
+  const isInvestmentWithdrawal =
+    req.withdrawalType === "investment_profit";
   const {
     amount,
     method,
@@ -248,7 +180,7 @@ export const createWithdrawalRequest = async (req, res) => {
     if (method === "crypto") {
       const selectedAsset = String(asset || "").toUpperCase();
 
-      if (!SUPPORTED_ASSETS[selectedAsset]) {
+      if (!SUPPORTED_CRYPTO_ASSETS.includes(selectedAsset)) {
         return res.status(400).json({
           success: false,
           message: "Select a supported cryptocurrency.",
@@ -264,7 +196,7 @@ export const createWithdrawalRequest = async (req, res) => {
     }
 
     // Find the customer's active simulation account.
-    const account = await Account.findOne({
+    let account = await Account.findOne({
       user: req.user._id,
       accountStatus: "active",
       isTest: true,
@@ -277,38 +209,37 @@ export const createWithdrawalRequest = async (req, res) => {
       });
     }
 
-    // Check the available balance without deducting anything.
-    if (amountCents > account.balanceCents) {
+    account = await ensureInvestmentEarningsExcludedFromBalance(account);
+
+    // Investment earnings are separate from the account cash balance.
+    if (!isInvestmentWithdrawal && amountCents > account.balanceCents) {
       return res.status(400).json({
         success: false,
         message: "Insufficient available balance.",
       });
     }
-
-    let exchangeRateUsd = null;
-    let cryptoAmount = null;
-    let exchangeRateUpdatedAt = null;
-    let selectedAsset = "";
-
-    if (method === "crypto") {
-      selectedAsset = String(asset).toUpperCase();
-
-      // Get the latest available price from CoinGecko.
-      const quote = await getCryptoUsdPrice(selectedAsset);
-
-      exchangeRateUsd = quote.price;
-      exchangeRateUpdatedAt = quote.updatedAt;
-
-      // Convert the requested USD amount into cryptocurrency.
-      const usdAmount = amountCents / 100;
-      cryptoAmount = (usdAmount / exchangeRateUsd).toFixed(12);
+    if (
+      isInvestmentWithdrawal &&
+      amountCents >
+        (account.earningsCents || 0) -
+          (account.reservedInvestmentWithdrawalCents || 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "The requested amount exceeds your available demo investment profit.",
+      });
     }
+
+    const selectedAsset =
+      method === "crypto" ? String(asset).toUpperCase() : "";
 
     const session = await mongoose.startSession();
 
     try {
       let createdWithdrawal;
       let createdTransaction;
+      const withdrawalId = new mongoose.Types.ObjectId();
 
       await session.withTransaction(async () => {
         // Recheck the account inside the transaction.
@@ -323,18 +254,82 @@ export const createWithdrawalRequest = async (req, res) => {
           throw new Error("Your account could not be found.");
         }
 
-        if (amountCents > currentAccount.balanceCents) {
+        if (
+          !isInvestmentWithdrawal &&
+          amountCents > currentAccount.balanceCents
+        ) {
           throw new Error("Insufficient available balance.");
+        }
+
+        const existingWithdrawal = await WithdrawalRequest.exists({
+          user: req.user._id,
+          isTest: true,
+          status: { $nin: ["approved", "rejected"] },
+        }).session(session);
+        if (existingWithdrawal) {
+          const error = new Error(
+            "Complete your current withdrawal before starting another one.",
+          );
+          error.statusCode = 409;
+          throw error;
+        }
+
+        const accountFilter = {
+          _id: currentAccount._id,
+          user: req.user._id,
+          accountStatus: "active",
+          isTest: true,
+          activeWithdrawalRequest: null,
+        };
+        if (isInvestmentWithdrawal) {
+          accountFilter.tradingStatus = "active";
+          accountFilter.$expr = {
+            $gte: [
+              {
+                $subtract: [
+                  { $ifNull: ["$earningsCents", 0] },
+                  { $ifNull: ["$reservedInvestmentWithdrawalCents", 0] },
+                ],
+              },
+              amountCents,
+            ],
+          };
+        } else {
+          accountFilter.$expr = {
+            $gte: ["$balanceCents", amountCents],
+          };
+        }
+
+        const lockedAccount = await Account.findOneAndUpdate(
+          accountFilter,
+          {
+            $set: { activeWithdrawalRequest: withdrawalId },
+            ...(isInvestmentWithdrawal
+              ? { $inc: { reservedInvestmentWithdrawalCents: amountCents } }
+              : {}),
+          },
+          { new: true, session, runValidators: true },
+        );
+        if (!lockedAccount) {
+          const error = new Error(
+            "A withdrawal is already in progress, or your available balance or investment profit has changed. Refresh and try again.",
+          );
+          error.statusCode = 409;
+          throw error;
         }
 
         const [withdrawal] = await WithdrawalRequest.create(
           [
             {
+              _id: withdrawalId,
               user: req.user._id,
-              account: currentAccount._id,
+              account: lockedAccount._id,
               amountCents,
               currency: "USD",
               method,
+              withdrawalType: isInvestmentWithdrawal
+                ? "investment_profit"
+                : "normal",
 
               ...(method === "bank_transfer"
                 ? bankTransferDetails
@@ -352,37 +347,37 @@ export const createWithdrawalRequest = async (req, res) => {
               network: method === "crypto" ? network.trim() : "",
               walletAddress: method === "crypto" ? walletAddress.trim() : "",
 
-              exchangeRateUsd,
-              cryptoAmount,
-              exchangeRateUpdatedAt,
-
-              status: "pending",
+              status: isInvestmentWithdrawal
+                ? "awaiting_trading_commission_payment"
+                : "pending",
               isTest: true,
             },
           ],
           { session },
         );
 
-        const approvedCards = await ATMCardRequest.find({
-          user: req.user._id,
-          status: "approved",
-          paymentStatus: "approved",
-          isTest: true,
-        })
-          .select("+demoCardExpiry")
-          .sort({ createdAt: -1 })
-          .session(session);
-        const existingCard =
-          approvedCards.find((card) => {
-          const expiresAt =
-            card.expiresAt || parseCardExpiry(card.demoCardExpiry);
-          return (
-            expiresAt instanceof Date && expiresAt.getTime() > Date.now()
-          );
-          }) || null;
-        if (existingCard) {
-          withdrawal.atmCardRequest = existingCard._id;
-          withdrawal.status = "ready_for_withdrawal";
+        if (!isInvestmentWithdrawal) {
+          const approvedCards = await ATMCardRequest.find({
+            user: req.user._id,
+            status: "approved",
+            paymentStatus: "approved",
+            isTest: true,
+          })
+            .select("+demoCardExpiry")
+            .sort({ createdAt: -1 })
+            .session(session);
+          const existingCard =
+            approvedCards.find((card) => {
+              const expiresAt =
+                card.expiresAt || parseCardExpiry(card.demoCardExpiry);
+              return (
+                expiresAt instanceof Date && expiresAt.getTime() > Date.now()
+              );
+            }) || null;
+          if (existingCard) {
+            withdrawal.atmCardRequest = existingCard._id;
+            withdrawal.status = "ready_for_withdrawal";
+          }
         }
 
         const [transaction] = await Transaction.create(
@@ -391,11 +386,29 @@ export const createWithdrawalRequest = async (req, res) => {
               account: currentAccount._id,
               user: req.user._id,
               type: "withdrawal",
-              description: "Pending withdrawal request",
+              description: isInvestmentWithdrawal
+                ? "Pending demo investment-profit withdrawal"
+                : "Pending withdrawal request",
+              transactionTypeLabel: "Withdrawal",
+              paymentMethodLabel:
+                method === "crypto" ? "Cryptocurrency" : "Bank transfer",
+              ...(method === "bank_transfer"
+                ? {
+                    recipientName: bankTransferDetails.bankAccountName,
+                    recipientAccountNumber:
+                      bankTransferDetails.bankAccountNumber,
+                    recipientBankName: bankTransferDetails.bankName,
+                  }
+                : {
+                    recipientName: "External wallet",
+                    recipientWalletName: "External wallet",
+                    recipientWalletAddress: walletAddress.trim(),
+                    cryptoAsset: selectedAsset,
+                  }),
               amountCents,
               currency: "USD",
               status: "pending",
-              source: method,
+              source: isInvestmentWithdrawal ? "investment_profit" : method,
               isTest: true,
             },
           ],
@@ -416,7 +429,9 @@ export const createWithdrawalRequest = async (req, res) => {
       return res.status(201).json({
         success: true,
         message:
-          "Your withdrawal request has been submitted and is awaiting review.",
+          isInvestmentWithdrawal
+            ? "Your demo investment-profit withdrawal has been submitted."
+            : "Your withdrawal request has been submitted and is awaiting review.",
         withdrawal: {
           id: createdWithdrawal._id,
           amount: createdWithdrawal.amountCents / 100,
@@ -426,11 +441,10 @@ export const createWithdrawalRequest = async (req, res) => {
           asset: createdWithdrawal.asset,
           network: createdWithdrawal.network,
           walletAddress: createdWithdrawal.walletAddress,
-          exchangeRateUsd: createdWithdrawal.exchangeRateUsd,
-          cryptoAmount: createdWithdrawal.cryptoAmount,
-          exchangeRateUpdatedAt: createdWithdrawal.exchangeRateUpdatedAt,
           status: createdWithdrawal.status,
-          requiresCard: !createdWithdrawal.atmCardRequest,
+          withdrawalType: createdWithdrawal.withdrawalType,
+          requiresCard:
+            !isInvestmentWithdrawal && !createdWithdrawal.atmCardRequest,
           transactionId: createdTransaction._id,
           createdAt: createdWithdrawal.createdAt,
         },
@@ -441,7 +455,7 @@ export const createWithdrawalRequest = async (req, res) => {
   } catch (error) {
     console.error("Create withdrawal request error:", error);
 
-    return res.status(400).json({
+    return res.status(error.statusCode || 400).json({
       success: false,
       message: error.message || "Unable to submit your withdrawal request.",
     });
@@ -465,6 +479,15 @@ export const getMyWithdrawalRequests = async (req, res) => {
         amountCents: withdrawal.amountCents,
         currency: withdrawal.currency,
         method: withdrawal.method,
+        withdrawalType: withdrawal.withdrawalType || "normal",
+        tradingCommission:
+          withdrawal.tradingCommissionCents == null
+            ? null
+            : withdrawal.tradingCommissionCents / 100,
+        liquidityFee:
+          withdrawal.liquidityFeeCents == null
+            ? null
+            : withdrawal.liquidityFeeCents / 100,
 
         bankName: withdrawal.bankName,
         bankAccountName: withdrawal.bankAccountName,
@@ -478,12 +501,7 @@ export const getMyWithdrawalRequests = async (req, res) => {
         asset: withdrawal.asset,
         network: withdrawal.network,
         walletAddress: withdrawal.walletAddress,
-        exchangeRateUsd: withdrawal.exchangeRateUsd,
-        cryptoAmount: withdrawal.cryptoAmount,
-        exchangeRateUpdatedAt: withdrawal.exchangeRateUpdatedAt,
-
         status: withdrawal.status,
-        reviewNote: withdrawal.reviewNote,
         atmCardRequest: withdrawal.atmCardRequest,
         createdAt: withdrawal.createdAt,
         reviewedAt: withdrawal.reviewedAt,
@@ -529,7 +547,7 @@ export const getPendingWithdrawalRequests = async (req, res) => {
 
 export const reviewWithdrawalRequest = async (req, res) => {
   const { id } = req.params;
-  const { action, reviewNote = "" } = req.body;
+  const { action } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     return res.status(400).json({
@@ -542,13 +560,6 @@ export const reviewWithdrawalRequest = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Action must be approve or reject.",
-    });
-  }
-
-  if (typeof reviewNote !== "string" || reviewNote.trim().length > 300) {
-    return res.status(400).json({
-      success: false,
-      message: "Review note must not exceed 300 characters.",
     });
   }
 
@@ -635,20 +646,36 @@ export const reviewWithdrawalRequest = async (req, res) => {
         }
 
         account.balanceCents -= withdrawal.amountCents;
-        await account.save({ session });
 
         withdrawal.status = "approved";
         transaction.status = "successful";
+        transaction.description =
+          withdrawal.withdrawalType === "investment_profit"
+            ? "Investment profit withdrawal"
+            : "Completed withdrawal";
+        transaction.transactionTypeLabel = "Withdrawal";
+        transaction.paymentMethodLabel =
+          withdrawal.method === "crypto" ? "Cryptocurrency" : "Bank transfer";
+        transaction.recipientName = withdrawal.bankAccountName || "";
+        transaction.recipientAccountNumber =
+          withdrawal.bankAccountNumber || "";
+        transaction.recipientBankName = withdrawal.bankName || "";
+        if (withdrawal.method === "crypto") {
+          transaction.recipientName = "External wallet";
+          transaction.recipientWalletName = "External wallet";
+          transaction.recipientWalletAddress = withdrawal.walletAddress || "";
+          transaction.cryptoAsset = withdrawal.asset || "";
+        }
       } else {
         withdrawal.status = "rejected";
         transaction.status = "failed";
-        transaction.rejectionReason =
-          reviewNote.trim() || "Withdrawal rejected by administrator.";
       }
+
+      account.activeWithdrawalRequest = null;
+      await account.save({ session });
 
       withdrawal.reviewedBy = req.user._id;
       withdrawal.reviewedAt = new Date();
-      withdrawal.reviewNote = reviewNote.trim();
 
       transaction.reviewedBy = req.user._id;
       transaction.reviewedAt = new Date();

@@ -74,13 +74,6 @@ const remittanceRequestSchema = new mongoose.Schema(
       default: null,
     },
 
-    reviewNote: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-      default: "",
-    },
-
     isTest: {
       type: Boolean,
       default: true,

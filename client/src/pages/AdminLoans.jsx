@@ -58,7 +58,6 @@ function ImageLink({ applicationId, field, label, icon: Icon, meta, openingId, o
 
 export default function AdminLoans() {
   const [applications, setApplications] = useState([]);
-  const [reviewNotes, setReviewNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
   const [openingId, setOpeningId] = useState("");
@@ -93,17 +92,11 @@ export default function AdminLoans() {
     try {
       const response = await reviewLoanApplication(application.id, {
         decision,
-        reviewNote: reviewNotes[application.id] || "",
       });
       setApplications((current) =>
         current.filter((item) => item.id !== application.id),
       );
       setNotice(response.message);
-      setReviewNotes((current) => {
-        const next = { ...current };
-        delete next[application.id];
-        return next;
-      });
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ||
@@ -137,25 +130,6 @@ export default function AdminLoans() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Loan applications
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Review customer-submitted loan applications.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={loadApplications}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
-      </header>
 
 
 
@@ -219,7 +193,7 @@ export default function AdminLoans() {
                       {application.user?.email || "No email supplied"}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800  ring-amber-200">
                     <Clock3 size={13} />
                     Pending
                   </span>
@@ -280,23 +254,6 @@ export default function AdminLoans() {
                     <Detail label="Purpose" value={application.purpose} />
                   </div>
 
-                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 sm:col-span-2 lg:col-span-3">
-                    Review note (optional)
-                    <textarea
-                      rows={3}
-                      maxLength={500}
-                      value={reviewNotes[application.id] || ""}
-                      onChange={(event) =>
-                        setReviewNotes((current) => ({
-                          ...current,
-                          [application.id]: event.target.value,
-                        }))
-                      }
-                      disabled={isReviewing}
-                      placeholder="Add a note for the applicant."
-                      className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-normal normal-case text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
-                    />
-                  </label>
                 </div>
 
                 {/* Actions */}

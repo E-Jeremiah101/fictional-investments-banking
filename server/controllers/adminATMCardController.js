@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Account from "../models/Account.js";
 import ATMCardRequest from "../models/ATMCardRequest.js";
 import WithdrawalRequest from "../models/WithdrawalRequest.js";
 import Transaction from "../models/Transaction.js";
@@ -140,7 +141,7 @@ export const getATMCardPaymentReceipt = async (req, res) => {
 // Approve or reject an ATM card request.
 export const reviewATMCardRequest = async (req, res) => {
   const { id } = req.params;
-  const { action, reviewNote } = req.body;
+  const { action } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({
@@ -217,8 +218,6 @@ export const reviewATMCardRequest = async (req, res) => {
         }
         atmRequest.reviewedBy = req.user._id;
         atmRequest.reviewedAt = reviewedAt;
-        atmRequest.reviewNote = reviewNote?.trim() || "";
-
         await atmRequest.save({ session });
 
         if (withdrawal) {
@@ -237,8 +236,6 @@ export const reviewATMCardRequest = async (req, res) => {
         atmRequest.paymentStatus = "rejected";
         atmRequest.reviewedBy = req.user._id;
         atmRequest.reviewedAt = reviewedAt;
-        atmRequest.reviewNote = reviewNote?.trim() || "";
-
         await atmRequest.save({ session });
 
         let transaction = null;
@@ -246,10 +243,16 @@ export const reviewATMCardRequest = async (req, res) => {
           withdrawal.status = "rejected";
           withdrawal.reviewedBy = req.user._id;
           withdrawal.reviewedAt = reviewedAt;
-          withdrawal.reviewNote =
-            reviewNote?.trim() || "ATM card request rejected.";
-
           await withdrawal.save({ session });
+
+          await Account.updateOne(
+            {
+              _id: withdrawal.account,
+              activeWithdrawalRequest: withdrawal._id,
+            },
+            { $set: { activeWithdrawalRequest: null } },
+            { session },
+          );
 
           transaction = await Transaction.findOne({
             _id: withdrawal.transaction,
@@ -269,9 +272,6 @@ export const reviewATMCardRequest = async (req, res) => {
           transaction.status = "failed";
           transaction.reviewedBy = req.user._id;
           transaction.reviewedAt = reviewedAt;
-          transaction.rejectionReason =
-            reviewNote?.trim() || "ATM card request rejected.";
-
           await transaction.save({ session });
         }
 

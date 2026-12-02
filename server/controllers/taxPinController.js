@@ -49,12 +49,10 @@ export const getMyTaxPinRequests = async (req, res) => {
                 id: taxPin._id,
                 status: taxPin.status,
                 paymentStatus: taxPin.paymentStatus,
-                paymentFeeCents: taxPin.paymentFeeCents,
                 paymentReceiptFileName: taxPin.paymentReceiptFileName,
                 paymentReceiptContentType: taxPin.paymentReceiptContentType,
                 paymentReceiptSize: taxPin.paymentReceiptSize,
                 paymentSubmittedAt: taxPin.paymentSubmittedAt,
-                paymentReviewNote: taxPin.paymentReviewNote,
               }
             : null,
         };
@@ -111,19 +109,21 @@ export const submitTaxPinPaymentEvidence = async (req, res) => {
       });
     }
 
-    const atmCardRequest = await ATMCardRequest.findOne({
-      _id: withdrawal.atmCardRequest,
-      user: req.user._id,
-      status: "approved",
-      paymentStatus: "approved",
-      isTest: true,
-    });
-
-    if (!atmCardRequest) {
-      return res.status(400).json({
-        success: false,
-        message: "The linked Virtual Card must be approved first.",
+    if (withdrawal.withdrawalType !== "investment_profit") {
+      const atmCardRequest = await ATMCardRequest.findOne({
+        _id: withdrawal.atmCardRequest,
+        user: req.user._id,
+        status: "approved",
+        paymentStatus: "approved",
+        isTest: true,
       });
+
+      if (!atmCardRequest) {
+        return res.status(400).json({
+          success: false,
+          message: "The linked Virtual Card must be approved first.",
+        });
+      }
     }
 
     let taxPin = await TaxPin.findOne({
@@ -161,8 +161,6 @@ export const submitTaxPinPaymentEvidence = async (req, res) => {
     taxPin.paymentStatus = "awaiting_review";
     taxPin.paymentReviewedBy = null;
     taxPin.paymentReviewedAt = null;
-    taxPin.paymentReviewNote = "";
-
     await taxPin.save();
 
     return res.status(200).json({
@@ -173,7 +171,6 @@ export const submitTaxPinPaymentEvidence = async (req, res) => {
         id: taxPin._id,
         withdrawalId: withdrawal._id,
         paymentStatus: taxPin.paymentStatus,
-        paymentFeeCents: taxPin.paymentFeeCents,
         paymentReceiptFileName: taxPin.paymentReceiptFileName,
         paymentSubmittedAt: taxPin.paymentSubmittedAt,
       },

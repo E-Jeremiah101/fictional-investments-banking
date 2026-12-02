@@ -1,12 +1,13 @@
 import Account from "../models/Account.js";
+import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
 
 export const getMyAccount = async (req, res) => {
   try {
-    const account = await Account.findOne({
+    let account = await Account.findOne({
       user: req.user._id,
       isTest: true,
     }).select(
-      "accountNumber accountName accountType accountCategory currency balanceCents earningsCents tradingStatus accountStatus isTest createdAt",
+      "accountNumber accountName accountType accountCategory currency balanceCents earningsCents investmentEarningsBalanceAdjusted tradingStatus accountStatus isTest createdAt",
     );
 
     if (!account) {
@@ -15,6 +16,8 @@ export const getMyAccount = async (req, res) => {
         message: "Your account could not be found.",
       });
     }
+
+    account = await ensureInvestmentEarningsExcludedFromBalance(account);
 
     return res.status(200).json({
       success: true,

@@ -77,6 +77,11 @@ export default function Deposit() {
   const [asset, setAsset] = useState("USDT");
   const [network, setNetwork] = useState("TRON");
   const [transactionHash, setTransactionHash] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [senderBankName, setSenderBankName] = useState("");
+  const [senderAccountNumber, setSenderAccountNumber] = useState("");
+  const [senderWalletName, setSenderWalletName] = useState("");
+  const [senderWalletAddress, setSenderWalletAddress] = useState("");
   const [receipt, setReceipt] = useState(null);
 
   const [requests, setRequests] = useState([]);
@@ -194,8 +199,27 @@ export default function Deposit() {
       setError("Trading activation requires a deposit of exactly $300.");
       return;
     }
+    if (!senderName.trim()) {
+      setError("Enter the sender's name.");
+      return;
+    }
+    if (
+      method === "bank_transfer" &&
+      (!senderBankName.trim() || !senderAccountNumber.trim())
+    ) {
+      setError("Enter the sender's bank name and account number.");
+      return;
+    }
     if (method === "crypto" && (!asset.trim() || !network.trim())) {
       setError("Enter the crypto asset and network.");
+      return;
+    }
+    if (
+      method === "crypto" &&
+      !senderWalletName.trim() &&
+      !senderWalletAddress.trim()
+    ) {
+      setError("Enter the sender's wallet name or wallet address.");
       return;
     }
     if (!receipt) {
@@ -213,6 +237,16 @@ export default function Deposit() {
         amount: numericAmount,
         method,
         receipt,
+        senderName: senderName.trim(),
+        ...(method === "bank_transfer"
+          ? {
+              senderBankName: senderBankName.trim(),
+              senderAccountNumber: senderAccountNumber.trim(),
+            }
+          : {
+              senderWalletName: senderWalletName.trim(),
+              senderWalletAddress: senderWalletAddress.trim(),
+            }),
         ...(isActivationDeposit ? { purpose: "trading_activation" } : {}),
         ...(method === "crypto"
           ? {
@@ -230,6 +264,11 @@ export default function Deposit() {
       );
       if (!isActivationDeposit) setAmount("");
       setTransactionHash("");
+      setSenderName("");
+      setSenderBankName("");
+      setSenderAccountNumber("");
+      setSenderWalletName("");
+      setSenderWalletAddress("");
       setReceipt(null);
       await loadRequests();
     } catch (err) {
@@ -345,6 +384,85 @@ export default function Deposit() {
                 </div>
               </div>
 
+              <div className="space-y-4 rounded-lg border border-gray-200 bg-gray-50/60 p-4">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-gray-500">
+                  Sender details
+                </p>
+                <label className="block text-[12px] font-semibold text-gray-700">
+                  Sender name
+                  <input
+                    type="text"
+                    maxLength={100}
+                    required
+                    value={senderName}
+                    onChange={(event) => setSenderName(event.target.value)}
+                    className={inputClass}
+                    placeholder="Name on the sending account or wallet"
+                  />
+                </label>
+                {method === "bank_transfer" ? (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-[12px] font-semibold text-gray-700">
+                      Sender bank name
+                      <input
+                        type="text"
+                        maxLength={100}
+                        required
+                        value={senderBankName}
+                        onChange={(event) =>
+                          setSenderBankName(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder="Bank name"
+                      />
+                    </label>
+                    <label className="block text-[12px] font-semibold text-gray-700">
+                      Sender account number
+                      <input
+                        type="text"
+                        maxLength={64}
+                        required
+                        value={senderAccountNumber}
+                        onChange={(event) =>
+                          setSenderAccountNumber(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder="Masked on your receipt"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-[12px] font-semibold text-gray-700">
+                      Sender wallet name
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={senderWalletName}
+                        onChange={(event) =>
+                          setSenderWalletName(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder="Optional"
+                      />
+                    </label>
+                    <label className="block text-[12px] font-semibold text-gray-700">
+                      Sender wallet address
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={senderWalletAddress}
+                        onChange={(event) =>
+                          setSenderWalletAddress(event.target.value)
+                        }
+                        className={inputClass}
+                        placeholder="Enter address or wallet name above"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
               {/* Selected payment details */}
               <PaymentDetailsCard
                 method={method}
@@ -369,14 +487,19 @@ export default function Deposit() {
                       >
                         Asset
                       </label>
-                      <input
+                      <select
                         id="asset"
                         required
                         value={asset}
                         onChange={(event) => setAsset(event.target.value)}
-                        placeholder="e.g. USDT"
                         className={inputClass}
-                      />
+                      >
+                        <option value="BTC">Bitcoin (BTC)</option>
+                        <option value="ETH">Ethereum (ETH)</option>
+                        <option value="USDT">Tether (USDT)</option>
+                        <option value="USDC">USD Coin (USDC)</option>
+                        <option value="SOL">Solana (SOL)</option>
+                      </select>
                     </div>
 
                     <div>

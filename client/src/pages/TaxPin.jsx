@@ -348,7 +348,7 @@
 //                           />
 //                           <div>
 //                             <p className="text-[13px] font-bold text-blue-900">
-//                               One-time Tax PIN fee: $400.00
+//                               Contact Customer Support for Tax PIN payment details.
 //                             </p>
 //                             <p className="mt-1 text-[12px] leading-5 text-blue-800">
 //                               After management reviews your payment
@@ -528,11 +528,14 @@ export default function TaxPin() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedWithdrawalId = searchParams.get("withdrawalId");
+  const pinEntryRequested = searchParams.get("stage") === "verify";
 
   const [withdrawals, setWithdrawals] = useState([]);
   const [selectedWithdrawal, setSelectedWithdrawal] = useState("");
   const [pin, setPin] = useState("");
   const [receipt, setReceipt] = useState(null);
+  const [supportPromptOpen, setSupportPromptOpen] = useState(false);
+  const [showReceiptForm, setShowReceiptForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -540,6 +543,8 @@ export default function TaxPin() {
   const [success, setSuccess] = useState("");
   const previousStages = useRef(new Map());
   const fileInputRef = useRef(null);
+  const receiptSectionRef = useRef(null);
+  const promptedWithdrawalId = useRef("");
 
   useEffect(() => {
     let cancelled = false;
@@ -615,6 +620,37 @@ export default function TaxPin() {
   );
   const taxPinPaymentStatus = selectedRequest?.taxPin?.paymentStatus;
   const paymentStage = selectedRequest?.status === "ready_for_withdrawal";
+  const pinEntryStage =
+    pinEntryRequested || selectedRequest?.status === "awaiting_tax_pin";
+
+  useEffect(() => {
+    if (
+      !pinEntryRequested ||
+      !selectedRequest ||
+      !paymentStage ||
+      ["awaiting_review", "approved"].includes(taxPinPaymentStatus) ||
+      promptedWithdrawalId.current === selectedRequest.id
+    ) {
+      return;
+    }
+
+    promptedWithdrawalId.current = selectedRequest.id;
+    setSupportPromptOpen(true);
+  }, [
+    paymentStage,
+    pinEntryRequested,
+    selectedRequest,
+    taxPinPaymentStatus,
+  ]);
+
+  useEffect(() => {
+    if (showReceiptForm) {
+      receiptSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
+  }, [showReceiptForm]);
 
   const handlePaymentSubmit = async (event) => {
     event.preventDefault();
@@ -716,6 +752,7 @@ export default function TaxPin() {
 
   return (
     <div className="space-y-6">
+
       {success && (
         <div
           role="status"
@@ -771,12 +808,12 @@ export default function TaxPin() {
                   No active Tax PIN
                 </p>
                 <p className="mx-auto mt-1 max-w-sm text-[12px] leading-5 text-gray-500">
-                  An approved Virtual Card withdrawal will appear here when the
-                  Tax PIN is ready.
+                  An eligible withdrawal will appear here when the Tax
+                  PIN step is ready.
                 </p>
                 <button
                   type="button"
-                  onClick={() => navigate("/my-requests")}
+                  onClick={() => navigate("/withdrawal#activity")}
                   className="mt-5 rounded-md bg-[#0b3b8c] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70]"
                 >
                   View my requests
@@ -815,6 +852,7 @@ export default function TaxPin() {
                 )}
 
                 {paymentStage &&
+                  (!pinEntryRequested || showReceiptForm) &&
                   (taxPinPaymentStatus === "awaiting_review" ? (
                     <div className="flex items-start gap-2.5 rounded-md border border-blue-200 bg-blue-50 px-3.5 py-3">
                       <Clock3
@@ -846,42 +884,18 @@ export default function TaxPin() {
                     </div>
                   ) : (
                     <form onSubmit={handlePaymentSubmit} className="space-y-5">
-                      <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
-                        <div className="flex items-start gap-2.5">
-                          <Info
-                            size={15}
-                            className="mt-0.5 shrink-0 text-blue-700"
-                          />
-                          <div>
-                            <p className="text-[13px] font-bold text-blue-900">
-                              One-time Tax PIN fee: $400.00
-                            </p>
-                            <p className="mt-1 text-[12px] leading-5 text-blue-800">
-                              After management reviews your payment receipt,
-                              they will generate a one-time Tax PIN for this
-                              withdrawal. The fee applies once to this request.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                    
 
                       {selectedRequest?.taxPin?.paymentStatus ===
                         "rejected" && (
                         <div className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12px] leading-5 text-rose-800">
                           Your previous receipt was not approved.
-                          {selectedRequest.taxPin.paymentReviewNote && (
-                            <span>
-                              {" "}
-                              Management note:{" "}
-                              {selectedRequest.taxPin.paymentReviewNote}
-                            </span>
-                          )}{" "}
                           You may submit updated payment receipt.
                         </div>
                       )}
 
                       {/* Styled file upload */}
-                      <div>
+                      <div ref={receiptSectionRef}>
                         <label className="mb-1.5 block text-[12px] font-semibold text-gray-700">
                           Tax PIN payment receipt
                         </label>
@@ -897,9 +911,7 @@ export default function TaxPin() {
                             <p className="text-[13px] font-semibold text-gray-800">
                               Click to upload receipt
                             </p>
-                            <p className="text-[11px] text-gray-500">
-                              JPG, PNG, WEBP, or PDF · up to 5 MB
-                            </p>
+              
                             <input
                               ref={fileInputRef}
                               id="tax-pin-receipt"
@@ -963,7 +975,7 @@ export default function TaxPin() {
                             "Submitting…"
                           ) : (
                             <>
-                              Submit receipt for review
+                              Submit receipt 
                               <ArrowRight size={14} />
                             </>
                           )}
@@ -972,9 +984,31 @@ export default function TaxPin() {
                     </form>
                   ))}
 
-                {!paymentStage &&
-                  selectedRequest?.status === "awaiting_tax_pin" && (
+                {pinEntryStage &&
+                  ["ready_for_withdrawal", "awaiting_tax_pin"].includes(
+                    selectedRequest?.status,
+                  ) && (
                     <form onSubmit={handleVerifyPin} className="space-y-6">
+                      {paymentStage && (
+                        <div className="rounded-md border border-blue-200 bg-blue-50 px-3.5 py-3 text-[12px] leading-5 text-blue-900">
+                          {taxPinPaymentStatus === "awaiting_review"
+                            ? "Your receipt is being reviewed. PIN verification will be available after a valid PIN is issued."
+                            : "PIN can be verified after it has been issued."}
+                        </div>
+                      )}
+                      {pinEntryRequested &&
+                        paymentStage &&
+                        !["awaiting_review", "approved"].includes(
+                          taxPinPaymentStatus,
+                        ) && (
+                          <button
+                            type="button"
+                            onClick={() => setSupportPromptOpen(true)}
+                            className="text-sm font-semibold text-[#0b3b8c] underline underline-offset-2"
+                          >
+                            Need a valid Tax PIN? View instructions
+                          </button>
+                        )}
                       <div>
                         <label
                           htmlFor="pin"
@@ -1002,7 +1036,11 @@ export default function TaxPin() {
                       <div className="flex justify-end border-t border-gray-200 pt-5">
                         <button
                           type="submit"
-                          disabled={submitting || pin.length !== 6}
+                          disabled={
+                            submitting ||
+                            pin.length !== 6 ||
+                            selectedRequest?.status !== "awaiting_tax_pin"
+                          }
                           className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {submitting ? (
@@ -1034,6 +1072,49 @@ export default function TaxPin() {
           )}
         </aside>
       </div>
+      {supportPromptOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tax-pin-support-title"
+            className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-[#0b3b8c]">
+              <Info size={20} />
+            </div>
+            <h2
+              id="tax-pin-support-title"
+              className="mt-4 text-lg font-bold text-slate-900"
+            >
+              Get a valid Tax PIN
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Contact your account manager Support through the in-app chat for a valid Tax
+              PIN.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setSupportPromptOpen(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSupportPromptOpen(false);
+                  setShowReceiptForm(true);
+                }}
+                className="rounded-lg bg-[#0b3b8c] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#092f70]"
+              >
+                Submit receipt
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

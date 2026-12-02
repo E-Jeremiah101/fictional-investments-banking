@@ -215,11 +215,6 @@ const atmCardRequestSchema = new mongoose.Schema(
       type: Date,
     },
 
-    reviewNote: {
-      type: String,
-      trim: true,
-    },
-
     isTest: {
       type: Boolean,
       default: true,

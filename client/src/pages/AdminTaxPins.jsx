@@ -149,24 +149,7 @@ export default function AdminTaxPins() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="mb-2 flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              <KeyRound size={19} />
-              <span>Tax PIN Payment Review</span>
-            </div>
 
-            <button
-              type="button"
-              onClick={loadWithdrawals}
-              disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold transition hover:bg-slate-100 disabled:opacity-60"
-            >
-              <RefreshCw size={16} />
-              Refresh
-            </button>
-          </div>
-        </section>
 
         {error && (
           <div
@@ -271,15 +254,11 @@ export default function AdminTaxPins() {
                           <span className="font-semibold text-slate-900">
                             {formatMoney(withdrawal.amount)}
                           </span>
-                          <span>
-                            One-time Tax PIN fee:{" "}
-                            {formatMoney(
-                              withdrawal.taxPin.paymentFeeCents / 100,
-                            )}
-                          </span>
                           <span className="inline-flex items-center gap-1.5 capitalize">
                             <CreditCard size={15} />
-                            {withdrawal.atmCard?.level
+                            {withdrawal.withdrawalType === "investment_profit"
+                              ? "Investment-profit withdrawal · no card"
+                              : withdrawal.atmCard?.level
                               ? `${withdrawal.atmCard.brand || "ATM"} ${withdrawal.atmCard.level}`
                               : "ATM card"}
                           </span>

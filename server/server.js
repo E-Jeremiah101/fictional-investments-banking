@@ -19,7 +19,7 @@ import adminChatRoutes from "./routes/adminChatRoutes.js";
 import remittanceRoutes from "./routes/remittanceRoutes.js";
 import adminRemittanceRoutes from "./routes/adminRemittanceRoutes.js";
 import adminUserRoutes from "./routes/adminUserRoutes.js";
-import investmentRoutes from "./routes/investmentRoutes.js";
+import investmentRoutes from "./routes/investmentRoutes.js"; 
 import paymentInstructionsRoutes from "./routes/paymentInstructionsRoutes.js";
 import adminInvestmentRoutes from "./routes/adminInvestmentRoutes.js";
 import loanRoutes from "./routes/loanRoutes.js";

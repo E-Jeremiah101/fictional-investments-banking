@@ -35,17 +35,17 @@ const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const statusMeta = {
   awaiting_payment: {
     label: "Awaiting payment",
-    badge: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    badge: "bg-amber-50 text-amber-700 ",
     icon: Clock3,
   },
   awaiting_review: {
     label: "Awaiting review",
-    badge: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
+    badge: "bg-blue-50 text-blue-700 ",
     icon: Clock3,
   },
   approved: {
     label: "Approved",
-    badge: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+    badge: "bg-emerald-50 text-emerald-700 ",
     icon: CheckCircle2,
   },
   rejected: {
@@ -149,9 +149,7 @@ function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
             <p className="text-[13px] font-semibold text-gray-900">
               {dragging ? "Drop to upload" : "Click to upload or drag & drop"}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-gray-500">
-              JPG, PNG, WEBP, or PDF · up to 5 MB
-            </p>
+
           </div>
           <input
             ref={inputRef}
@@ -322,14 +320,8 @@ export default function Remittance() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
-          Remittance
-        </h1>
-        <p className="mt-1 text-[13px] text-gray-500">
-          Upload payment receipt for your remittance fee so management can review your withdrawal.
-        </p>
-      </div>
+
+    
 
       {success && (
         <div
@@ -378,11 +370,8 @@ export default function Remittance() {
             </div>
             <div>
               <h2 className="text-[14px] font-bold text-gray-900">
-                Remittance request
+                Remittance payment
               </h2>
-              <p className="mt-0.5 text-[12px] text-gray-500">
-                Select a request, review the fee, then upload your receipt.
-              </p>
             </div>
           </div>
 
@@ -411,9 +400,6 @@ export default function Remittance() {
               <div className="space-y-6">
                 {/* Request selector — cards */}
                 <div>
-                  <label className="mb-2 block text-[12px] font-semibold text-gray-700">
-                    Remittance request
-                  </label>
                   <div className="grid gap-2">
                     {requests.map((request) => {
                       const meta =
@@ -430,7 +416,7 @@ export default function Remittance() {
                           key={request._id}
                           type="button"
                           onClick={() => setSelectedId(request._id)}
-                          className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left transition ${
+                          className={`flex items-center justify-between gap-3 rounded-lg  px-3.5 py-3 text-left transition ${
                             active
                               ? "border-[#0b3b8c] bg-[#0b3b8c]/[0.04] ring-1 ring-[#0b3b8c]/20"
                               : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
@@ -473,10 +459,7 @@ export default function Remittance() {
                       );
                     })}
                   </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-[11px] text-gray-500">
-                    <Info size={11} />
-                    Only requests related to your active withdrawal are shown.
-                  </p>
+
                 </div>
 
                 {/* Selected request details */}

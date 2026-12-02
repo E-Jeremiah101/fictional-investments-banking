@@ -7,8 +7,6 @@ import {
   UserRound,
   Wallet,
   Clock3,
-  Receipt,
-  Lock,
 } from "lucide-react";
 
 import PaymentReceipt from "../components/PaymentReceipt";
@@ -36,7 +34,6 @@ const formatDate = (date) => {
 
 export default function AdminRemittances() {
   const [requests, setRequests] = useState([]);
-  const [reviewNotes, setReviewNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
   const [error, setError] = useState("");
@@ -68,24 +65,17 @@ export default function AdminRemittances() {
     setError("");
     setSuccess("");
 
-    const reviewNote = (reviewNotes[requestId] || "").trim();
-    if (!reviewNote) {
-      setError("Enter a review note before making a decision.");
-      return;
-    }
-
-    setPendingReview({ requestId, decision, reviewNote });
+    setPendingReview({ requestId, decision });
   };
 
   const confirmReview = async () => {
     if (!pendingReview) return;
-    const { requestId, decision, reviewNote } = pendingReview;
+    const { requestId, decision } = pendingReview;
     try {
       setReviewingId(requestId);
 
       const response = await reviewRemittanceRequest(requestId, {
         decision,
-        reviewNote,
       });
 
       setSuccess(
@@ -109,23 +99,7 @@ export default function AdminRemittances() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="mb-2 flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-          <Receipt size={19} />
-          <span>Remittance reviews</span>
-        </div>
 
-        <button
-          type="button"
-          onClick={fetchRequests}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[12px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw size={13} />
-          Refresh
-        </button>
-      </div>
 
       {/* Feedback */}
       {error && (
@@ -176,7 +150,7 @@ export default function AdminRemittances() {
 
                   <div className="text-left sm:text-right">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Simulated remittance fee
+                       Remittance fee
                     </p>
                     <p className="mt-1 text-xl font-bold tabular-nums tracking-tight text-amber-700">
                       {formatUSD(request.feeCents)}
@@ -227,7 +201,7 @@ export default function AdminRemittances() {
                 {/* Evidence */}
                 <div className="mx-5 mb-5 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Submitted simulation evidence
+                    Submitted payment receipt
                   </h3>
 
                   <div className="mt-3">
@@ -248,35 +222,6 @@ export default function AdminRemittances() {
                   </div>
                 </div>
 
-                {/* Review note */}
-                <div className="border-t border-slate-100 px-5 py-4">
-                  <label
-                    htmlFor={`note-${request._id}`}
-                    className="mb-1.5 block text-[12px] font-semibold text-slate-700"
-                  >
-                    Administrator review note
-                  </label>
-                  <textarea
-                    id={`note-${request._id}`}
-                    rows={3}
-                    maxLength={500}
-                    value={reviewNotes[request._id] || ""}
-                    onChange={(e) =>
-                      setReviewNotes((previous) => ({
-                        ...previous,
-                        [request._id]: e.target.value,
-                      }))
-                    }
-                    placeholder="Explain why this simulation request is approved or rejected…"
-                    className="w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[14px] leading-6 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15"
-                  />
-                  <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-gray-500">
-                    <Lock size={11} />
-                    This note is visible to the customer in their withdrawal
-                    history.
-                  </p>
-                </div>
-
                 {/* Actions */}
                 <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/40 px-5 py-4 sm:flex-row sm:justify-end">
                   <button
@@ -285,7 +230,7 @@ export default function AdminRemittances() {
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Reject simulation
+                    Decline 
                   </button>
                   <button
                     type="button"
@@ -293,7 +238,7 @@ export default function AdminRemittances() {
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Approve simulation
+                    Approve 
                   </button>
                 </div>
               </li>
@@ -302,21 +247,17 @@ export default function AdminRemittances() {
         </ul>
       )}
 
-      <p className="pb-2 text-center text-[10.5px] text-gray-400">
-        PrimeStone Capital administrator console · Educational simulation only. No real
-        funds are held or transferred.
-      </p>
       {pendingReview && (
         <ConfirmDialog
           title={
             pendingReview.decision === "approve"
-              ? "Approve simulation request?"
-              : "Reject simulation request?"
+              ? "Approve  request?"
+              : "Reject  request?"
           }
           message={
             pendingReview.decision === "approve"
-              ? "Approving this request will complete the simulated withdrawal. Continue?"
-              : "Are you sure you want to reject this simulation request?"
+              ? "Approving this request will complete the  withdrawal. Continue?"
+              : "Are you sure you want to decline this request?"
           }
           confirmLabel={
             pendingReview.decision === "approve"

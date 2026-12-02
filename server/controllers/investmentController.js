@@ -1,6 +1,7 @@
 import Account from "../models/Account.js";
 import DepositRequest from "../models/DepositRequest.js";
 import Transaction from "../models/Transaction.js";
+import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
 
 const ACTIVATION_AMOUNT_CENTS = 30_000;
 
@@ -13,7 +14,7 @@ const getActiveAccount = (userId) =>
 
 export const getMyInvestments = async (req, res) => {
   try {
-    const account = await getActiveAccount(req.user._id);
+    let account = await getActiveAccount(req.user._id);
 
     if (!account) {
       return res.status(404).json({
@@ -21,6 +22,8 @@ export const getMyInvestments = async (req, res) => {
         message: "Your active account could not be found.",
       });
     }
+
+    account = await ensureInvestmentEarningsExcludedFromBalance(account);
 
     const depositTotals = await Transaction.aggregate([
       {
@@ -48,9 +51,23 @@ export const getMyInvestments = async (req, res) => {
       success: true,
       investment: {
         tradingStatus: account.tradingStatus || "inactive",
+        tier: account.investmentTier || "basic",
         activationDepositPending,
         earningsCents: account.earningsCents || 0,
         earnings: (account.earningsCents || 0) / 100,
+        availableEarningsCents: Math.max(
+          0,
+          (account.earningsCents || 0) -
+            (account.reservedInvestmentWithdrawalCents || 0),
+        ),
+        availableEarnings: Math.max(
+          0,
+          (account.earningsCents || 0) -
+            (account.reservedInvestmentWithdrawalCents || 0),
+        ) / 100,
+        tierUpgradeRequired:
+          (account.earningsCents || 0) > 600_000 &&
+          (account.investmentTier || "basic") === "basic",
         totalDepositsCents: depositTotals[0]?.totalCents || 0,
         totalDeposits: (depositTotals[0]?.totalCents || 0) / 100,
         balanceCents: account.balanceCents,

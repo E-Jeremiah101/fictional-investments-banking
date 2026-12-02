@@ -28,7 +28,6 @@ const toAdminLoanResponse = (application) => ({
   purpose: application.purpose,
   monthlyNetIncome: application.monthlyNetIncome,
   status: application.status,
-  reviewNote: application.reviewNote,
   createdAt: application.createdAt,
   governmentId: fileMeta(application.governmentId),
   atmCardFront: fileMeta(application.atmCardFront),
@@ -58,7 +57,7 @@ export const getPendingLoanApplications = async (req, res) => {
 };
 
 export const reviewLoanApplication = async (req, res) => {
-  const { decision, reviewNote = "" } = req.body || {};
+  const { decision } = req.body || {};
 
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ success: false, message: "Invalid loan application ID." });
@@ -66,17 +65,12 @@ export const reviewLoanApplication = async (req, res) => {
   if (!["approve", "reject"].includes(decision)) {
     return res.status(400).json({ success: false, message: "Decision must be approve or reject." });
   }
-  if (typeof reviewNote !== "string" || reviewNote.trim().length > 500) {
-    return res.status(400).json({ success: false, message: "Review note must be 500 characters or fewer." });
-  }
-
   try {
     const application = await LoanApplication.findOneAndUpdate(
       { _id: req.params.id, status: "pending", isTest: true },
       {
         $set: {
           status: decision === "approve" ? "approved" : "rejected",
-          reviewNote: reviewNote.trim(),
           reviewedBy: req.user._id,
           reviewedAt: new Date(),
         },

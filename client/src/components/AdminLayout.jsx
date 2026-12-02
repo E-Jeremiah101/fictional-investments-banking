@@ -41,7 +41,7 @@ const adminNav = [
     to: "/admin/payment-instructions",
     icon: Settings,
   },
-  { label: "ATM Card Reviews", to: "/admin/atm-cards", icon: CreditCard },
+  { label: "Virtual Card Reviews", to: "/admin/atm-cards", icon: CreditCard },
   { label: "Remittance Reviews", to: "/admin/remittances", icon: Receipt },
   { label: "Tax PIN Generation", to: "/admin/tax-pins", icon: KeyRound },
   { label: "All Transactions", to: "/admin/transactions", icon: History },
@@ -120,7 +120,7 @@ export default function AdminLayout({
   const breadcrumbLabel = (() => {
     if (path === "/admin") return "Dashboard overview";
     if (path === "/admin/deposits") return "Deposit reviews";
-    if (path === "/admin/atm-cards") return "ATM card reviews";
+    if (path === "/admin/atm-cards") return "Virtual card reviews";
     if (path === "/admin/remittances") return "Remittance reviews";
     if (path === "/admin/tax-pins") return "Tax PIN generation";
     if (path === "/admin/users") return "User management";

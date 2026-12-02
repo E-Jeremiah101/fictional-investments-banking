@@ -1,5 +1,6 @@
 import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
+import maskAccountNumber from "../utils/maskAccountNumber.js";
 
 export const getMyTransactions = async (req, res) => {
   try {
@@ -21,7 +22,7 @@ export const getMyTransactions = async (req, res) => {
       isTest: true,
     })
       .select(
-        "reference type description amountCents currency status source isTest createdAt transactionDate reviewedAt rejectionReason",
+        "reference type description senderName senderBankName senderAccountNumber senderWalletName senderWalletAddress recipientName recipientAccountNumber recipientBankName recipientWalletName recipientWalletAddress paymentMethodLabel transactionTypeLabel cryptoAsset amountCents currency status source isTest createdAt transactionDate reviewedAt",
       )
       .sort({ transactionDate: -1, createdAt: -1 });
 
@@ -32,6 +33,23 @@ export const getMyTransactions = async (req, res) => {
         reference: transaction.reference,
         type: transaction.type,
         description: transaction.description,
+        senderName: transaction.senderName,
+        senderBankName: transaction.senderBankName,
+        senderAccountNumber: maskAccountNumber(
+          transaction.senderAccountNumber,
+        ),
+        senderWalletName: transaction.senderWalletName,
+        senderWalletAddress: transaction.senderWalletAddress,
+        recipientName: transaction.recipientName,
+        recipientAccountNumber: maskAccountNumber(
+          transaction.recipientAccountNumber,
+        ),
+        recipientBankName: transaction.recipientBankName,
+        recipientWalletName: transaction.recipientWalletName,
+        recipientWalletAddress: transaction.recipientWalletAddress,
+        paymentMethodLabel: transaction.paymentMethodLabel,
+        transactionTypeLabel: transaction.transactionTypeLabel,
+        cryptoAsset: transaction.cryptoAsset,
         amount: transaction.amountCents / 100,
         amountCents: transaction.amountCents,
         currency: transaction.currency,
@@ -47,7 +65,6 @@ export const getMyTransactions = async (req, res) => {
         createdAt: transaction.createdAt,
         transactionDate: transaction.transactionDate || transaction.createdAt,
         reviewedAt: transaction.reviewedAt,
-        rejectionReason: transaction.rejectionReason,
       })),
     });
   } catch (error) {
@@ -97,6 +114,23 @@ export const getMyTransactionById = async (req, res) => {
         reference: transaction.reference,
         type: transaction.type,
         description: transaction.description,
+        senderName: transaction.senderName,
+        senderBankName: transaction.senderBankName,
+        senderAccountNumber: maskAccountNumber(
+          transaction.senderAccountNumber,
+        ),
+        senderWalletName: transaction.senderWalletName,
+        senderWalletAddress: transaction.senderWalletAddress,
+        recipientName: transaction.recipientName,
+        recipientAccountNumber: maskAccountNumber(
+          transaction.recipientAccountNumber,
+        ),
+        recipientBankName: transaction.recipientBankName,
+        recipientWalletName: transaction.recipientWalletName,
+        recipientWalletAddress: transaction.recipientWalletAddress,
+        paymentMethodLabel: transaction.paymentMethodLabel,
+        transactionTypeLabel: transaction.transactionTypeLabel,
+        cryptoAsset: transaction.cryptoAsset,
         amount: transaction.amountCents / 100,
         amountCents: transaction.amountCents,
         currency: transaction.currency,
@@ -112,7 +146,6 @@ export const getMyTransactionById = async (req, res) => {
         createdAt: transaction.createdAt,
         transactionDate: transaction.transactionDate || transaction.createdAt,
         reviewedAt: transaction.reviewedAt,
-        rejectionReason: transaction.rejectionReason,
       },
     });
   } catch (error) {

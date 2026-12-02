@@ -33,6 +33,31 @@ const withdrawalRequestSchema = new mongoose.Schema(
       default: "USD",
     },
 
+    withdrawalType: {
+      type: String,
+      enum: ["normal", "investment_profit"],
+      default: "normal",
+      index: true,
+    },
+
+    tradingCommissionCents: {
+      type: Number,
+      min: 1,
+      validate: {
+        validator: (value) => value == null || Number.isSafeInteger(value),
+        message: "Trading commission must be a whole number of USD cents.",
+      },
+    },
+
+    liquidityFeeCents: {
+      type: Number,
+      min: 1,
+      validate: {
+        validator: (value) => value == null || Number.isSafeInteger(value),
+        message: "Liquidity processing fee must be a whole number of USD cents.",
+      },
+    },
+
     method: {
       type: String,
       enum: ["bank_transfer", "crypto"],
@@ -95,27 +120,17 @@ const withdrawalRequestSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Market price of one unit of cryptocurrency in USD.
-    exchangeRateUsd: {
-      type: Number,
-      min: 0,
-    },
-
-    // Calculated cryptocurrency amount.
-    cryptoAmount: {
-      type: String,
-      trim: true,
-    },
-
-    exchangeRateUpdatedAt: {
-      type: Date,
-    },
-
     // Withdrawal workflow
     status: {
       type: String,
       enum: [
         "pending",
+        "awaiting_trading_commission_amount",
+        "awaiting_trading_commission_payment",
+        "awaiting_trading_commission_review",
+        "awaiting_liquidity_fee_amount",
+        "awaiting_liquidity_fee_payment",
+        "awaiting_liquidity_fee_review",
         "awaiting_atm",
         "awaiting_atm_approval",
         "ready_for_withdrawal",
@@ -148,11 +163,6 @@ const withdrawalRequestSchema = new mongoose.Schema(
 
     reviewedAt: {
       type: Date,
-    },
-
-    reviewNote: {
-      type: String,
-      trim: true,
     },
 
     isTest: {

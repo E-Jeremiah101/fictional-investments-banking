@@ -103,12 +103,6 @@ const loanApplicationSchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
-    reviewNote: {
-      type: String,
-      trim: true,
-      maxlength: 500,
-      default: "",
-    },
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

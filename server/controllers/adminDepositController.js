@@ -6,6 +6,7 @@ import {
   getPaymentReceiptMimeType,
   sanitizeReceiptFileName,
 } from "../middleware/paymentReceiptUpload.js";
+import maskAccountNumber from "../utils/maskAccountNumber.js";
 
 export const getPendingDeposits = async (req, res) => {
   try {
@@ -33,7 +34,7 @@ export const getPendingDeposits = async (req, res) => {
         account: deposit.account
           ? {
               id: deposit.account._id,
-              accountNumber: deposit.account.accountNumber,
+              accountNumber: maskAccountNumber(deposit.account.accountNumber),
               accountName: deposit.account.accountName,
               currency: deposit.account.currency,
             }
@@ -42,6 +43,11 @@ export const getPendingDeposits = async (req, res) => {
         amountCents: deposit.amountCents,
         currency: deposit.currency,
         method: deposit.method,
+        senderName: deposit.senderName,
+        senderBankName: deposit.senderBankName,
+        senderAccountNumber: maskAccountNumber(deposit.senderAccountNumber),
+        senderWalletName: deposit.senderWalletName,
+        senderWalletAddress: deposit.senderWalletAddress,
         purpose: deposit.purpose || "standard",
         asset: deposit.asset,
         network: deposit.network,
@@ -116,7 +122,7 @@ export const getDepositPaymentReceipt = async (req, res) => {
 
 export const reviewDeposit = async (req, res) => {
   const { id } = req.params;
-  const { action, reviewNote } = req.body;
+  const { action } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({
@@ -154,8 +160,6 @@ export const reviewDeposit = async (req, res) => {
         deposit.status = "rejected";
         deposit.reviewedBy = req.user._id;
         deposit.reviewedAt = new Date();
-        deposit.reviewNote = reviewNote?.trim() || "";
-
         await deposit.save({ session });
 
         result = {
@@ -193,8 +197,6 @@ export const reviewDeposit = async (req, res) => {
       deposit.status = "approved";
       deposit.reviewedBy = req.user._id;
       deposit.reviewedAt = new Date();
-      deposit.reviewNote = reviewNote?.trim() || "";
-
       await deposit.save({ session });
 
       const updatedAccount = await Account.findOneAndUpdate(
@@ -233,10 +235,19 @@ export const reviewDeposit = async (req, res) => {
               deposit.purpose === "trading_activation"
                 ? "Approved trading activation deposit"
                 : "Approved deposit",
+            transactionTypeLabel: "Deposit",
+            paymentMethodLabel:
+              deposit.method === "crypto" ? "Cryptocurrency" : "Bank transfer",
             amountCents: deposit.amountCents,
             currency: "USD",
             status: "successful",
             source: deposit.method,
+            senderName: deposit.senderName,
+            senderBankName: deposit.senderBankName,
+            senderAccountNumber: deposit.senderAccountNumber,
+            senderWalletName: deposit.senderWalletName,
+            senderWalletAddress: deposit.senderWalletAddress,
+            cryptoAsset: deposit.method === "crypto" ? deposit.asset : "",
             isTest: true,
             reviewedBy: req.user._id,
             reviewedAt: new Date(),

@@ -269,31 +269,10 @@ const AdminTransactions = () => {
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-gray-500">
-            <span>Admin</span>
-            <ChevronRight size={14} />
-            <span className="font-medium text-gray-800">All Transactions</span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            All Transactions
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Monitor and review transactions across all customer accounts.
-          </p>
-        </div>
+  
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => fetchTransactions(true)}
-            disabled={refreshing}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
-          >
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-            Refresh
-          </button>
+ 
 
           <button
             onClick={handleExport}
@@ -794,13 +773,6 @@ const AdminTransactions = () => {
                   />
                 )}
 
-                {selectedTransaction.rejectionReason && (
-                  <DetailRow
-                    icon={XCircle}
-                    label="Rejection Reason"
-                    value={selectedTransaction.rejectionReason}
-                  />
-                )}
               </div>
 
               <button

@@ -4,6 +4,7 @@ import {
   getPaymentReceiptMimeType,
   sanitizeReceiptFileName,
 } from "../middleware/paymentReceiptUpload.js";
+import { SUPPORTED_CRYPTO_ASSETS } from "../utils/cryptoAssets.js";
 
 export const createDepositRequest = async (req, res) => {
   try {
@@ -14,6 +15,11 @@ export const createDepositRequest = async (req, res) => {
       network,
       transactionHash,
       purpose = "standard",
+      senderName,
+      senderBankName,
+      senderAccountNumber,
+      senderWalletName,
+      senderWalletAddress,
     } = req.body;
 
     // Validate deposit amount.
@@ -38,6 +44,95 @@ export const createDepositRequest = async (req, res) => {
         success: false,
         message: "Invalid deposit method.",
       });
+    }
+
+    const normalizedSenderName =
+      typeof senderName === "string" ? senderName.trim() : "";
+    if (!normalizedSenderName || normalizedSenderName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide the sender's name (up to 100 characters).",
+      });
+    }
+
+    let senderDetails = {
+      senderName: normalizedSenderName,
+      senderBankName: "",
+      senderAccountNumber: "",
+      senderWalletName: "",
+      senderWalletAddress: "",
+    };
+
+    if (method === "bank_transfer") {
+      const normalizedBankName =
+        typeof senderBankName === "string" ? senderBankName.trim() : "";
+      const normalizedAccountNumber =
+        typeof senderAccountNumber === "string"
+          ? senderAccountNumber.trim()
+          : "";
+
+      if (
+        !normalizedBankName ||
+        normalizedBankName.length > 100 ||
+        !normalizedAccountNumber ||
+        normalizedAccountNumber.length > 64
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Provide the sender's bank name and account number.",
+        });
+      }
+
+      senderDetails = {
+        ...senderDetails,
+        senderBankName: normalizedBankName,
+        senderAccountNumber: normalizedAccountNumber,
+      };
+    } else {
+      const normalizedWalletName =
+        typeof senderWalletName === "string" ? senderWalletName.trim() : "";
+      const normalizedWalletAddress =
+        typeof senderWalletAddress === "string"
+          ? senderWalletAddress.trim()
+          : "";
+
+      if (
+        !normalizedWalletName &&
+        !normalizedWalletAddress
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Provide the sender's wallet name or wallet address.",
+        });
+      }
+      if (
+        normalizedWalletName.length > 100 ||
+        normalizedWalletAddress.length > 200
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Sender wallet details are too long.",
+        });
+      }
+      if (
+        !SUPPORTED_CRYPTO_ASSETS.includes(
+          String(asset || "").trim().toUpperCase(),
+        ) ||
+        typeof network !== "string" ||
+        !network.trim()
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Select a supported cryptocurrency asset and network.",
+        });
+      }
+
+      senderDetails = {
+        ...senderDetails,
+        senderWalletName: normalizedWalletName,
+        senderWalletAddress: normalizedWalletAddress,
+      };
     }
 
     if (!["standard", "trading_activation"].includes(purpose)) {
@@ -111,7 +206,6 @@ export const createDepositRequest = async (req, res) => {
     }
 
     const amountCents = Math.round(numericAmount * 100);
-
     // Create a pending deposit request.
     const depositRequest = await DepositRequest.create({
       user: req.user._id,
@@ -120,6 +214,7 @@ export const createDepositRequest = async (req, res) => {
       currency: "USD",
       method,
       purpose,
+      ...senderDetails,
       asset: method === "crypto" ? asset || "" : "",
       network: method === "crypto" ? network || "" : "",
       transactionHash: method === "crypto" ? transactionHash || "" : "",
@@ -164,7 +259,7 @@ export const getMyDepositRequests = async (req, res) => {
       isTest: true,
     })
       .select(
-        "amountCents currency method purpose asset network transactionHash paymentReceiptFileName paymentReceiptContentType paymentReceiptSize paymentSubmittedAt status reviewNote createdAt reviewedAt",
+        "amountCents currency method purpose asset network transactionHash paymentReceiptFileName paymentReceiptContentType paymentReceiptSize paymentSubmittedAt status createdAt reviewedAt",
       )
       .sort({ createdAt: -1 });
 
@@ -185,7 +280,6 @@ export const getMyDepositRequests = async (req, res) => {
         paymentReceiptSize: deposit.paymentReceiptSize,
         paymentSubmittedAt: deposit.paymentSubmittedAt,
         status: deposit.status,
-        reviewNote: deposit.reviewNote,
         createdAt: deposit.createdAt,
         reviewedAt: deposit.reviewedAt,
       })),

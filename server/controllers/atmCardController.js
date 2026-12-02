@@ -69,7 +69,6 @@ const toATMCardRequestResponse = (request, withdrawalRequest = null) => ({
   paymentReceiptSize: request.paymentReceiptSize,
   paymentSubmittedAt: request.paymentSubmittedAt,
   status: request.status,
-  reviewNote: request.reviewNote,
   reviewedAt: request.reviewedAt,
   createdAt: request.createdAt,
   ...(request.status === "approved" && request.demoCardNumber
@@ -364,7 +363,6 @@ export const getMyATMCardRequests = async (req, res) => {
           "paymentSubmittedAt",
           "expiresAt",
           "status",
-          "reviewNote",
           "reviewedAt",
           "createdAt",
           "+demoCardNumber",

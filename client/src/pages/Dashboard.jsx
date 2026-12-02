@@ -1301,6 +1301,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getMyAccount, getMyTransactions } from "../services/accountService";
 import { useAuth } from "../context/AuthContext";
+import TransactionReceipt from "../components/TransactionReceipt";
 
 const formatMoney = (amount, currency = "USD") =>
   new Intl.NumberFormat("en-US", {
@@ -1646,6 +1647,8 @@ function Dashboard() {
                 error={transactionError}
                 currency={currency}
                 onMakeDeposit={() => navigate("/deposit")}
+                account={account}
+                customer={user}
               />
             </section>
           </div>
@@ -1683,6 +1686,8 @@ function Dashboard() {
             error={transactionError}
             currency={currency}
             onMakeDeposit={() => navigate("/deposit")}
+            account={account}
+            customer={user}
           />
         </section>
       )}
@@ -1795,7 +1800,14 @@ function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
   );
 }
 
-function TransactionTable({ transactions, error, currency, onMakeDeposit }) {
+function TransactionTable({
+  transactions,
+  error,
+  currency,
+  onMakeDeposit,
+  account,
+  customer,
+}) {
   if (error) {
     return <p className="p-6 text-sm text-rose-600">{error}</p>;
   }
@@ -1829,6 +1841,7 @@ function TransactionTable({ transactions, error, currency, onMakeDeposit }) {
             {/* <th className="px-5 py-3.5 font-semibold">Type</th> */}
             <th className="px-5 py-3.5 text-right font-semibold">Amount</th>
             <th className="px-5 py-3.5 font-semibold">Status</th>
+            <th className="px-5 py-3.5 font-semibold">Receipt</th>
           </tr>
         </thead>
 
@@ -1905,6 +1918,13 @@ function TransactionTable({ transactions, error, currency, onMakeDeposit }) {
                           ? "Pending"
                           : transaction.status || "Unknown"}
                   </span>
+                </td>
+                <td className="px-5 py-4">
+                  <TransactionReceipt
+                    transaction={transaction}
+                    account={account}
+                    customer={customer}
+                  />
                 </td>
               </tr>
             );
