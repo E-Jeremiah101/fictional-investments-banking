@@ -19,6 +19,7 @@ import {
   reviewTaxPinPayment,
 } from "../services/taxPinService";
 import PaymentReceipt from "../components/PaymentReceipt";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -43,6 +44,7 @@ export default function AdminTaxPins() {
   const [generatedPin, setGeneratedPin] = useState(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [pendingReview, setPendingReview] = useState(null);
 
   const loadWithdrawals = useCallback(async () => {
     setLoading(true);
@@ -65,7 +67,15 @@ export default function AdminTaxPins() {
     loadWithdrawals();
   }, [loadWithdrawals]);
 
-  const handleReview = async (withdrawal, action) => {
+  const handleReview = (withdrawal, action) => {
+    setError("");
+    setNotice("");
+    setPendingReview({ withdrawal, action });
+  };
+
+  const confirmReview = async () => {
+    if (!pendingReview) return;
+    const { withdrawal, action } = pendingReview;
     setReviewingId(withdrawal.id);
     setError("");
     setNotice("");
@@ -97,6 +107,7 @@ export default function AdminTaxPins() {
       );
     } finally {
       setReviewingId("");
+      setPendingReview(null);
     }
   };
 
@@ -334,7 +345,30 @@ export default function AdminTaxPins() {
           )}
         </section>
 
-  
+        {pendingReview && (
+          <ConfirmDialog
+            title={
+              pendingReview.action === "approve"
+                ? "Approve Tax PIN receipt?"
+                : "Reject Tax PIN receipt?"
+            }
+            message={
+              pendingReview.action === "approve"
+                ? "Approving this receipt allows a Tax PIN to be generated for the withdrawal. Continue?"
+                : "Rejecting this receipt will prevent the Tax PIN from being generated. Continue?"
+            }
+            confirmLabel={
+              pendingReview.action === "approve"
+                ? "Approve receipt"
+                : "Reject receipt"
+            }
+            busy={reviewingId === pendingReview.withdrawal.id}
+            busyLabel="Reviewing…"
+            variant={pendingReview.action === "approve" ? "primary" : "danger"}
+            onCancel={() => setPendingReview(null)}
+            onConfirm={confirmReview}
+          />
+        )}
       </main>
     </div>
   );

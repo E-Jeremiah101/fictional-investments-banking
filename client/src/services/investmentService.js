@@ -38,10 +38,14 @@ export const getMyInvestmentProfitWithdrawals = async () => {
   return response.data.withdrawals;
 };
 
-export const confirmInvestmentFeeSimulation = async (id, stage) => {
+export const confirmInvestmentFeeSimulation = async (id, stage, receipt) => {
+  const formData = new FormData();
+  formData.append("stage", stage);
+  formData.append("receipt", receipt);
   const response = await api.post(
     `/investments/withdrawals/${id}/confirm-fee`,
-    { stage },
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
   );
   return response.data;
 };

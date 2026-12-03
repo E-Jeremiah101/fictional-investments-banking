@@ -23,7 +23,7 @@ export const getPendingRemittanceRequests = async (req, res) => {
       .populate("user", "firstName lastName email")
       .populate({
         path: "withdrawalRequest",
-        select: "amountCents currency method status account",
+        select: "amountCents currency method status account withdrawalType",
       })
       .sort({ createdAt: 1 });
 

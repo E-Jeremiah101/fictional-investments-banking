@@ -61,11 +61,11 @@ export default function AdminRemittances() {
     fetchRequests();
   }, []);
 
-  const handleReview = (requestId, decision) => {
+  const handleReview = (requestId, decision, withdrawalType) => {
     setError("");
     setSuccess("");
 
-    setPendingReview({ requestId, decision });
+    setPendingReview({ requestId, decision, withdrawalType });
   };
 
   const confirmReview = async () => {
@@ -179,7 +179,9 @@ export default function AdminRemittances() {
                     <div className="mb-2 flex items-center gap-2 text-slate-500">
                       <Wallet size={14} />
                       <h3 className="text-[11px] font-bold uppercase tracking-wider">
-                        Withdrawal
+                        {withdrawal.withdrawalType === "investment_profit"
+                          ? "Investment withdrawal"
+                          : "Withdrawal"}
                       </h3>
                     </div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -226,19 +228,35 @@ export default function AdminRemittances() {
                 <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/40 px-5 py-4 sm:flex-row sm:justify-end">
                   <button
                     type="button"
-                    onClick={() => handleReview(request._id, "reject")}
+                    onClick={() =>
+                      handleReview(
+                        request._id,
+                        "reject",
+                        withdrawal.withdrawalType,
+                      )
+                    }
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Decline 
+                    {withdrawal.withdrawalType === "investment_profit"
+                      ? "Decline investment withdrawal"
+                      : "Decline"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleReview(request._id, "approve")}
+                    onClick={() =>
+                      handleReview(
+                        request._id,
+                        "approve",
+                        withdrawal.withdrawalType,
+                      )
+                    }
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Approve 
+                    {withdrawal.withdrawalType === "investment_profit"
+                      ? "Accept investment withdrawal"
+                      : "Approve"}
                   </button>
                 </div>
               </li>
@@ -250,19 +268,31 @@ export default function AdminRemittances() {
       {pendingReview && (
         <ConfirmDialog
           title={
-            pendingReview.decision === "approve"
-              ? "Approve  request?"
-              : "Reject  request?"
+            pendingReview.withdrawalType === "investment_profit"
+              ? pendingReview.decision === "approve"
+                ? "Accept investment withdrawal?"
+                : "Decline investment withdrawal?"
+              : pendingReview.decision === "approve"
+                ? "Approve request?"
+                : "Reject request?"
           }
           message={
-            pendingReview.decision === "approve"
-              ? "Approving this request will complete the  withdrawal. Continue?"
-              : "Are you sure you want to decline this request?"
+            pendingReview.withdrawalType === "investment_profit"
+              ? pendingReview.decision === "approve"
+                ? "Accepting the remittance receipt completes the investment withdrawal. Continue?"
+                : "Declining the remittance receipt will reject the investment withdrawal. Continue?"
+              : pendingReview.decision === "approve"
+                ? "Approving this request will complete the withdrawal. Continue?"
+                : "Are you sure you want to decline this request?"
           }
           confirmLabel={
-            pendingReview.decision === "approve"
-              ? "Approve request"
-              : "Reject request"
+            pendingReview.withdrawalType === "investment_profit"
+              ? pendingReview.decision === "approve"
+                ? "Accept withdrawal"
+                : "Decline withdrawal"
+              : pendingReview.decision === "approve"
+                ? "Approve request"
+                : "Reject request"
           }
           busy={reviewingId === pendingReview.requestId}
           busyLabel="Processing…"
@@ -285,8 +315,8 @@ function EmptyState() {
         No pending reviews
       </p>
       <p className="mx-auto mt-1 max-w-sm text-[12px] leading-5 text-slate-500">
-        There are currently no remittance simulation requests awaiting
-        administrator review.
+        There are currently no remittance  requests awaiting
+         review.
       </p>
     </div>
   );

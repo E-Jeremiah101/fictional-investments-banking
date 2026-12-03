@@ -35,6 +35,7 @@ import Withdrawal from "./pages/Withdrawal";
 import InvestmentWithdrawal from "./pages/InvestmentWithdrawal";
 import Investments from "./pages/Investments";
 import AdminInvestments from "./pages/AdminInvestments";
+import AdminInvestmentWithdrawals from "./pages/AdminInvestmentWithdrawals";
 import AdminPaymentInstructions from "./pages/AdminPaymentInstructions";
 import AdminLoans from "./pages/AdminLoans";
 import Loans from "./pages/Loans";
@@ -98,6 +99,10 @@ function AppRoutes() {
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/loans" element={<AdminLoans />} />
         <Route path="/admin/investments" element={<AdminInvestments />} />
+        <Route
+          path="/admin/investment-withdrawals"
+          element={<AdminInvestmentWithdrawals />}
+        />
         <Route
           path="/admin/payment-instructions"
           element={<AdminPaymentInstructions />}

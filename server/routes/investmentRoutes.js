@@ -9,6 +9,7 @@ import {
   getMyInvestmentProfitWithdrawals,
 } from "../controllers/investmentWithdrawalController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { uploadPaymentReceipt } from "../middleware/paymentReceiptUpload.js";
 
 const router = express.Router();
 
@@ -17,6 +18,10 @@ router.get("/", getMyInvestments);
 router.post("/activate", requestTradingActivation);
 router.post("/withdrawals", createInvestmentProfitWithdrawal);
 router.get("/withdrawals", getMyInvestmentProfitWithdrawals);
-router.post("/withdrawals/:id/confirm-fee", confirmSimulatedInvestmentFee);
+router.post(
+  "/withdrawals/:id/confirm-fee",
+  uploadPaymentReceipt,
+  confirmSimulatedInvestmentFee,
+);
 
 export default router;

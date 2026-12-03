@@ -4,6 +4,7 @@ import Account from "../models/Account.js";
 import Transaction from "../models/Transaction.js";
 import ATMCardRequest from "../models/ATMCardRequest.js";
 import TaxPin from "../models/TaxPin.js";
+import RemittanceRequest from "../models/RemittanceRequest.js";
 import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
 import { SUPPORTED_CRYPTO_ASSETS } from "../utils/cryptoAssets.js";
 
@@ -470,42 +471,79 @@ export const getMyWithdrawalRequests = async (req, res) => {
     })
       .populate("atmCardRequest")
       .sort({ createdAt: -1 });
+    const investmentWithdrawalIds = withdrawals
+      .filter(
+        (withdrawal) => withdrawal.withdrawalType === "investment_profit",
+      )
+      .map((withdrawal) => withdrawal._id);
+    const remittances = investmentWithdrawalIds.length
+      ? await RemittanceRequest.find({
+          user: req.user._id,
+          withdrawalRequest: { $in: investmentWithdrawalIds },
+          isTest: true,
+        })
+          .select("withdrawalRequest status")
+          .lean()
+      : [];
+    const remittanceStatusByWithdrawal = new Map(
+      remittances.map((remittance) => [
+        String(remittance.withdrawalRequest),
+        remittance.status,
+      ]),
+    );
 
     return res.status(200).json({
       success: true,
-      withdrawals: withdrawals.map((withdrawal) => ({
-        id: withdrawal._id,
-        amount: withdrawal.amountCents / 100,
-        amountCents: withdrawal.amountCents,
-        currency: withdrawal.currency,
-        method: withdrawal.method,
-        withdrawalType: withdrawal.withdrawalType || "normal",
-        tradingCommission:
-          withdrawal.tradingCommissionCents == null
-            ? null
-            : withdrawal.tradingCommissionCents / 100,
-        liquidityFee:
-          withdrawal.liquidityFeeCents == null
-            ? null
-            : withdrawal.liquidityFeeCents / 100,
+      withdrawals: withdrawals.map((withdrawal) => {
+        const withdrawalType = withdrawal.withdrawalType || "normal";
+        const remittanceStatus =
+          remittanceStatusByWithdrawal.get(String(withdrawal._id));
+        let status = withdrawal.status;
+        if (
+          withdrawalType === "investment_profit" &&
+          status === "approved" &&
+          remittanceStatus !== "approved"
+        ) {
+          status =
+            remittanceStatus === "awaiting_review"
+              ? "awaiting_remittance_approval"
+              : remittanceStatus === "rejected"
+                ? "rejected"
+                : "awaiting_remittance_payment";
+        }
 
-        bankName: withdrawal.bankName,
-        bankAccountName: withdrawal.bankAccountName,
-        bankAccountNumber: withdrawal.bankAccountNumber,
-        recipientCountry: withdrawal.recipientCountry,
-        bankRoutingNumber: withdrawal.bankRoutingNumber,
-        bankIban: withdrawal.bankIban,
-        bankSwiftBic: withdrawal.bankSwiftBic,
-        transactionId: withdrawal.transaction,
-
-        asset: withdrawal.asset,
-        network: withdrawal.network,
-        walletAddress: withdrawal.walletAddress,
-        status: withdrawal.status,
-        atmCardRequest: withdrawal.atmCardRequest,
-        createdAt: withdrawal.createdAt,
-        reviewedAt: withdrawal.reviewedAt,
-      })),
+        return {
+          id: withdrawal._id,
+          amount: withdrawal.amountCents / 100,
+          amountCents: withdrawal.amountCents,
+          currency: withdrawal.currency,
+          method: withdrawal.method,
+          withdrawalType,
+          tradingCommission:
+            withdrawal.tradingCommissionCents == null
+              ? null
+              : withdrawal.tradingCommissionCents / 100,
+          liquidityFee:
+            withdrawal.liquidityFeeCents == null
+              ? null
+              : withdrawal.liquidityFeeCents / 100,
+          bankName: withdrawal.bankName,
+          bankAccountName: withdrawal.bankAccountName,
+          bankAccountNumber: withdrawal.bankAccountNumber,
+          recipientCountry: withdrawal.recipientCountry,
+          bankRoutingNumber: withdrawal.bankRoutingNumber,
+          bankIban: withdrawal.bankIban,
+          bankSwiftBic: withdrawal.bankSwiftBic,
+          transactionId: withdrawal.transaction,
+          asset: withdrawal.asset,
+          network: withdrawal.network,
+          walletAddress: withdrawal.walletAddress,
+          status,
+          atmCardRequest: withdrawal.atmCardRequest,
+          createdAt: withdrawal.createdAt,
+          reviewedAt: withdrawal.reviewedAt,
+        };
+      }),
     });
   } catch (error) {
     console.error("Get withdrawal requests error:", error);

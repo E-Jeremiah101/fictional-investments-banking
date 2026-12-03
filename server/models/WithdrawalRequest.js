@@ -58,6 +58,58 @@ const withdrawalRequestSchema = new mongoose.Schema(
       },
     },
 
+    tradingCommissionReceiptData: {
+      type: Buffer,
+      select: false,
+    },
+
+    tradingCommissionReceiptContentType: {
+      type: String,
+      enum: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    },
+
+    tradingCommissionReceiptFileName: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+    },
+
+    tradingCommissionReceiptSize: {
+      type: Number,
+      min: 1,
+      max: 5 * 1024 * 1024,
+    },
+
+    tradingCommissionReceiptSubmittedAt: {
+      type: Date,
+    },
+
+    liquidityFeeReceiptData: {
+      type: Buffer,
+      select: false,
+    },
+
+    liquidityFeeReceiptContentType: {
+      type: String,
+      enum: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    },
+
+    liquidityFeeReceiptFileName: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+    },
+
+    liquidityFeeReceiptSize: {
+      type: Number,
+      min: 1,
+      max: 5 * 1024 * 1024,
+    },
+
+    liquidityFeeReceiptSubmittedAt: {
+      type: Date,
+    },
+
     method: {
       type: String,
       enum: ["bank_transfer", "crypto"],

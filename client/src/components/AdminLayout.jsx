@@ -35,6 +35,11 @@ const mainNav = [
 
 const adminNav = [
   { label: "Investments", to: "/admin/investments", icon: TrendingUp },
+  {
+    label: "Investment Withdrawal Reviews",
+    to: "/admin/investment-withdrawals",
+    icon: Wallet,
+  },
   { label: "Loan applications", to: "/admin/loans", icon: Landmark },
   {
     label: "Payment instructions",
@@ -126,6 +131,8 @@ export default function AdminLayout({
     if (path === "/admin/users") return "User management";
     if (path === "/admin/loans") return "Loan applications";
     if (path === "/admin/investments") return "Investment management";
+    if (path === "/admin/investment-withdrawals")
+      return "Investment withdrawal reviews";
     if (path === "/admin/payment-instructions") return "Payment instructions";
     if (path === "/admin/support") return "Support chat";
     return "Admin";

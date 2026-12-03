@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import WithdrawalRequest from "../models/WithdrawalRequest.js";
 import { createWithdrawalRequest } from "./withdrawalController.js";
+import {
+  getPaymentReceiptMimeType,
+  sanitizeReceiptFileName,
+} from "../middleware/paymentReceiptUpload.js";
 
 export const createInvestmentProfitWithdrawal = (req, res) => {
   req.withdrawalType = "investment_profit";
@@ -78,28 +82,44 @@ export const getMyInvestmentProfitWithdrawals = async (req, res) => {
 
 export const confirmSimulatedInvestmentFee = async (req, res) => {
   const { stage } = req.body || {};
-  const nextStatusByStage = {
+  const stageConfig = {
     trading_commission: {
       expected: [
         "awaiting_trading_commission_payment",
         "awaiting_trading_commission_amount",
       ],
-      next: "awaiting_trading_commission_review",
+      reviewStatus: "awaiting_trading_commission_review",
+      fieldPrefix: "tradingCommission",
     },
     liquidity_fee: {
       expected: [
         "awaiting_liquidity_fee_payment",
         "awaiting_liquidity_fee_amount",
       ],
-      next: "awaiting_liquidity_fee_review",
+      reviewStatus: "awaiting_liquidity_fee_review",
+      fieldPrefix: "liquidityFee",
     },
   };
-  const transition = nextStatusByStage[stage];
+  const config = stageConfig[stage];
 
-  if (!mongoose.isValidObjectId(req.params.id) || !transition) {
+  if (!mongoose.isValidObjectId(req.params.id) || !config) {
     return res.status(400).json({
       success: false,
       message: "Choose a valid fee stage.",
+    });
+  }
+  if (!req.file) {
+    return res.status(400).json({
+      success: false,
+      message: "Upload a payment receipt image or PDF.",
+    });
+  }
+
+  const detectedMimeType = getPaymentReceiptMimeType(req.file.buffer);
+  if (detectedMimeType !== req.file.mimetype) {
+    return res.status(400).json({
+      success: false,
+      message: "The uploaded file is not a valid JPG, PNG, WEBP, or PDF.",
     });
   }
 
@@ -109,10 +129,21 @@ export const confirmSimulatedInvestmentFee = async (req, res) => {
         _id: req.params.id,
         user: req.user._id,
         withdrawalType: "investment_profit",
-        status: { $in: transition.expected },
+        status: { $in: config.expected },
         isTest: true,
       },
-      { $set: { status: transition.next } },
+      {
+        $set: {
+          status: config.reviewStatus,
+          [`${config.fieldPrefix}ReceiptData`]: req.file.buffer,
+          [`${config.fieldPrefix}ReceiptContentType`]: detectedMimeType,
+          [`${config.fieldPrefix}ReceiptFileName`]: sanitizeReceiptFileName(
+            req.file.originalname,
+          ),
+          [`${config.fieldPrefix}ReceiptSize`]: req.file.size,
+          [`${config.fieldPrefix}ReceiptSubmittedAt`]: new Date(),
+        },
+      },
       { new: true, runValidators: true },
     );
 
@@ -125,7 +156,7 @@ export const confirmSimulatedInvestmentFee = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Trading commission fee payment submitted for management approval.",
+      message: `${stage === "trading_commission" ? "Trading commission" : "Liquidity fee"} payment receipt submitted for management approval.`,
       status: withdrawal.status,
     });
   } catch (error) {
