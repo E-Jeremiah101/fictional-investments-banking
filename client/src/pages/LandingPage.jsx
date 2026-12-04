@@ -19,6 +19,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import logo from "../assets/PrimeStoneNoBg.png"
 
 // ---------- Directional scroll-reveal hook ----------
 function useInView(options = { threshold: 0.15, once: true }) {
@@ -163,13 +164,23 @@ export default function LandingPage() {
         className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#0b1a3a]/85 backdrop-blur-xl"
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
-              <Building2 size={18} />
+          <Link
+            to="/"
+            className="flex items-center gap-3 px-6 py-5 transition "
+            aria-label="Go to dashboard"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+              <img
+                src={logo}
+                alt="PrimeStone Capital"
+                className="h-full w-full object-contain p-1.5"
+              />
             </div>
-            <div>
-              <p className="text-[14px] font-bold leading-tight tracking-tight text-white">
-                PrimeStone Capital
+            <div className="leading-tight">
+              <p className="text-[15px] 
+              text-slate-300 font-bold">PrimeStone Capital</p>
+              <p className="text-[10px] uppercase tracking-widest text-slate-400">
+                Online banking
               </p>
             </div>
           </Link>
@@ -285,7 +296,7 @@ export default function LandingPage() {
             <div>
               <Reveal dir="left" delay={120}>
                 <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-5xl lg:text-6xl">
-                  A modern bank built 
+                  A modern bank built
                   <br />
                   for considered
                   <br />

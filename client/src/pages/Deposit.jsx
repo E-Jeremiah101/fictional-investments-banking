@@ -41,8 +41,8 @@ const formatDate = (date) =>
 
 const statusConfig = {
   pending: {
-    label: "Pending review",
-    badge: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    label: "Pending ",
+    badge: "text-slate-700",
     icon: Clock3,
   },
   approved: {
@@ -577,7 +577,7 @@ export default function Deposit() {
                     {submitting ? (
                       "Submitting…"
                     ) : (
-                      "Submit deposit request"
+                      "Submit deposit"
                     )}
                   </button>
                 </div>
@@ -784,7 +784,7 @@ function ReceiptUploader({ receipt, setReceipt, error, setError }) {
           htmlFor="receipt"
           className="block text-[12px] font-semibold text-gray-700"
         >
-          Deposit receipt
+          Payment receipt
         </label>
         <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
           Required

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import SupportChatWidget from "./SupportChatWidget";
+import logo from "../assets/PrimeStoneNoBg.png"
 
 const navigation = [
   { label: "Overview", to: "/dashboard", icon: LayoutDashboard },
@@ -107,7 +108,7 @@ export default function AppLayout({ children }) {
     if (path === "/investments") return "Investments";
     if (path === "/loans") return "Loan services";
     if (path === "/loan-application") return "Loan application";
-    if (path === "/withdrawal") return "New withdrawal";
+    if (path === "/withdrawal") return "Send Money";
     if (path === "/investment-withdrawal") return "Access profit";
     if (path === "/cards") return "Cards";
     if (path.startsWith("/cards/payment")) return "Virtual Card payment";
@@ -124,17 +125,25 @@ export default function AppLayout({ children }) {
     <div className="min-h-screen bg-gray-50 text-gray-900">
       {/* ===== Desktop sidebar (unchanged behavior) ===== */}
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col bg-[#0b1a3a] text-white shadow-2xl lg:flex">
-        <div className="flex items-center gap-2.5 px-6 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-[12px] font-bold">
-            PS
+        <NavLink
+          to="/dashboard"
+          className="flex items-center gap-3 px-6 py-5 transition hover:bg-white/5"
+          aria-label="Go to dashboard"
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+            <img
+              src={logo}
+              alt="PrimeStone Capital"
+              className="h-full w-full object-contain p-1.5"
+            />
           </div>
           <div className="leading-tight">
-            <p className="text-[13px] font-bold">PrimeStone Capital</p>
+            <p className="text-[15px] font-bold">PrimeStone Capital</p>
             <p className="text-[10px] uppercase tracking-widest text-slate-400">
               Online banking
             </p>
           </div>
-        </div>
+        </NavLink>
 
         <nav className="flex-1 overflow-y-auto px-3 py-2">
           <ul className="space-y-1">

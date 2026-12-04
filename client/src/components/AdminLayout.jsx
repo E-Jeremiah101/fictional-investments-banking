@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getAdminUnreadCount } from "../services/adminChatService";
+import logo from "../assets/PrimeStoneNoBg.png";
 
 const mainNav = [
   { label: "Overview", to: "/admin", icon: LayoutDashboard, end: true },
@@ -156,26 +157,25 @@ export default function AdminLayout({
         }`}
       >
         {/* Brand */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white shadow-lg shadow-blue-600/30">
-              <ShieldCheck size={20} />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight">
-                PrimeStone Capital
-              </h1>
-              <p className="text-[11px] text-slate-400">Admin console</p>
-            </div>
+        <NavLink
+          to="/dashboard"
+          className="flex items-center gap-3 px-6 py-5 transition hover:bg-white/5"
+          aria-label="Go to dashboard"
+        >
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+            <img
+              src={logo}
+              alt="PrimeStone Capital"
+              className="h-full w-full object-contain p-1.5"
+            />
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Close menu"
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden"
-          >
-            <X size={19} />
-          </button>
-        </div>
+          <div className="leading-tight">
+            <p className="text-[15px] font-bold">PrimeStone Capital</p>
+            <p className="text-[10px] uppercase tracking-widest text-slate-400">
+              Online banking
+            </p>
+          </div>
+        </NavLink>
 
         {/* Main nav */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
