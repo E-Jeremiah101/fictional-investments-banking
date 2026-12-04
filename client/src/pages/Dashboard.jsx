@@ -84,12 +84,7 @@ function getTransactionDirection(transaction) {
   return null;
 }
 
-/**
- * Opay-style title: the counterparty name.
- * - Incoming  → senderName  (fallback: senderWalletName, senderBankName)
- * - Outgoing  → recipientName (fallback: recipientWalletName, recipientBankName)
- * Falls back to description / a type label if name is empty.
- */
+
 const getTransactionName = (transaction) => {
   const type = String(transaction.type || "").toLowerCase();
   const isIncoming = INCOMING_TYPES.includes(type);
@@ -113,10 +108,7 @@ const getTransactionName = (transaction) => {
   );
 };
 
-/**
- * Small second line under the name — mirrors Opay's
- * "Transfer · GTBank · Successful · 2:45 PM" style.
- */
+
 const getTransactionSubtitle = (transaction) => {
   const type = String(transaction.type || "").toLowerCase();
   const isIncoming = INCOMING_TYPES.includes(type);
@@ -178,10 +170,7 @@ const getStatusMeta = (rawStatus) => {
   };
 };
 
-/**
- * Group transactions into Today / Yesterday / explicit date buckets,
- * preserving the original (already sorted) order within each bucket.
- */
+
 const groupByDate = (transactions) => {
   const groups = {};
   const today = new Date();
@@ -216,7 +205,7 @@ const groupByDate = (transactions) => {
   return groups;
 };
 
-/* -------------------- Dashboard -------------------- */
+
 
 function Dashboard() {
   const navigate = useNavigate();

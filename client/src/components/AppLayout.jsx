@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ChevronRight,
   Landmark,
+  PiggyBank,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import SupportChatWidget from "./SupportChatWidget";
@@ -30,11 +31,11 @@ const navigation = [
   { label: "Investments", to: "/investments", icon: TrendingUp },
   { label: "Loans", to: "/loans", icon: Landmark },
   { label: "Deposit", to: "/deposit", icon: ArrowDownToLine },
-  { label: "Withdraw", to: "/withdrawal", icon: ArrowUpFromLine },
+  { label: "Send", to: "/withdrawal", icon: ArrowUpFromLine },
   {
-    label: "Access Profit",
+    label: "Earnings",
     to: "/investment-withdrawal",
-    icon: ArrowUpFromLine,
+    icon: PiggyBank,
   },
   { label: "Cards", to: "/cards", icon: CreditCard },
   { label: "Settings", to: "/settings", icon: Settings },

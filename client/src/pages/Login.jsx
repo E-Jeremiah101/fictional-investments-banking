@@ -21,7 +21,7 @@ function Field({ id, label, required, hint, children }) {
         className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-600"
       >
         {label}
-        {required && <span className="ml-0.5 text-rose-600">*</span>}
+        {required }
       </label>
       {children}
       {hint && (

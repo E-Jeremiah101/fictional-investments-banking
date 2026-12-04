@@ -72,7 +72,7 @@ function FormField({
         className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-600"
       >
         {label}
-        {required && <span className="ml-0.5 text-rose-600">*</span>}
+        {required }
       </label>
       {children || (
         <input
@@ -169,24 +169,24 @@ function Register() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-3 sm:px-4">
           <Link
-                      to="/dashboard"
-                      className="flex items-center gap-3 px-6 py-2 transition "
-                      aria-label="Go to dashboard"
-                    >
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
-                        <img
-                          src={logo}
-                          alt="PrimeStone Capital"
-                          className="h-full w-full object-contain p-1.5"
-                        />
-                      </div>
-                      <div className="leading-tight">
-                        <p className="text-[15px] font-bold">PrimeStone Capital</p>
-                        <p className="text-[10px] uppercase tracking-widest text-slate-400">
-                          Online banking
-                        </p>
-                      </div>
-                    </Link>
+            to="/dashboard"
+            className="flex items-center gap-3 px-6 py-2 transition "
+            aria-label="Go to dashboard"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+              <img
+                src={logo}
+                alt="PrimeStone Capital"
+                className="h-full w-full object-contain p-1.5"
+              />
+            </div>
+            <div className="leading-tight">
+              <p className="text-[15px] font-bold">PrimeStone Capital</p>
+              <p className="text-[10px] uppercase tracking-widest text-slate-400">
+                Online banking
+              </p>
+            </div>
+          </Link>
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <div className="hidden items-center gap-1.5 text-[11px] text-slate-600 md:flex">
               <Lock size={12} className="text-emerald-600" />
@@ -207,13 +207,9 @@ function Register() {
         <div className="mx-auto max-w-5xl px-3 py-3 sm:px-4 sm:py-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <h1 className="text-base font-bold text-slate-900 sm:text-lg">
+              <h1 className="text-base font-bold text-slate-800 sm:text-lg">
                 Personal Account Application
               </h1>
-              <p className="mt-1 text-xs text-slate-500">
-                Complete the steps below to open your PrimeStone Capital
-                account.
-              </p>
             </div>
             <div className="text-[11px] text-slate-500 sm:text-right">
               Step {currentStep + 1} of {steps.length}
@@ -306,7 +302,7 @@ function Register() {
                     maxLength={50}
                     value={formData.firstName}
                     onChange={handleChange}
-                    placeholder="As shown on ID"
+                    placeholder="e.g. John"
                   />
                   <FormField
                     id="lastName"
@@ -316,7 +312,7 @@ function Register() {
                     maxLength={50}
                     value={formData.lastName}
                     onChange={handleChange}
-                    placeholder="As shown on ID"
+                    placeholder="e.g. Doe"
                   />
                 </FormSection>
               )}
