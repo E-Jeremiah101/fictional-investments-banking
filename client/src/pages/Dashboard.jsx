@@ -16,6 +16,7 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
+  User
 } from "lucide-react";
 
 import { useState, useEffect, useMemo } from "react";
@@ -587,56 +588,162 @@ function Dashboard() {
         </section>
       )}
 
-      {/* Wallet */}
+     
       {activePage === "wallet" && (
-        <section className="space-y-5">
-          <div className="rounded-2xl border-none bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-blue-50 p-2.5 text-blue-600">
-                <Wallet size={22} />
+        <section className="space-y-4">
+          {/* Balance hero */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1a3a] via-[#122a5c] to-[#1e3a8a] p-6 text-white shadow-xl">
+            <div className="absolute -right-12 -top-16 h-48 w-48 rounded-full border-[32px] border-white/5" />
+            <div className="absolute -bottom-16 right-20 h-40 w-40 rounded-full bg-blue-500/10" />
+
+            <div className="relative">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-blue-200">
+                Available balance
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <h2 className="text-3xl font-bold tracking-tight">
+                  {accountError || !account
+                    ? "—"
+                    : showBalance
+                      ? formatMoney(balance, currency)
+                      : "••••••••"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowBalance(!showBalance)}
+                  aria-label={showBalance ? "Hide balance" : "Show balance"}
+                  className="rounded p-1 text-blue-200 transition hover:bg-white/10 hover:text-white"
+                >
+                  {showBalance ? <Eye size={16} /> : <EyeOff size={16} />}
+                </button>
+              </div>
+
+              <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200">
+                    Account number
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-sm tracking-wide">
+                    {account?.accountNumber || "—"}
+                  </p>
+                </div>
+                {account?.accountNumber && (
+                  <CopyButton
+                    value={account.accountNumber}
+                    label="account number"
+                  />
+                )}
+              </div>
+            </div>
+          </div>   
+
+          {/* Account details */}
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <Wallet size={18} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">My Wallet</h3>
-                <p className="text-xs text-slate-500">
-                  Your Account Information
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Account details
+                </h3>
+                <p className="text-[11.5px] text-slate-500">
+                  Your registered account information
                 </p>
               </div>
             </div>
 
             {accountError ? (
-              <p className="mt-6 text-sm text-rose-600">{accountError}</p>
+              <p className="px-5 py-6 text-sm text-rose-600">{accountError}</p>
             ) : account ? (
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <WalletDetail
-                  label="Available Balance"
-                  value={formatMoney(balance, currency)}
-                />
-                <WalletDetail
-                  label="Account number"
-                  value={account?.accountNumber || "Unavailable"}
-                />
-                <WalletDetail
-                  label="Account name"
-                  value={account?.accountName || "Unavailable"}
-                />
-                <WalletDetail
+              <div className="divide-y divide-slate-100">
+                <WalletRow label="Account name" value={account?.accountName} />
+                <WalletRow
                   label="Account type"
-                  value={account?.accountType || "Unavailable"}
+                  value={
+                    account?.accountType
+                      ? account.accountType.charAt(0).toUpperCase() +
+                        account.accountType.slice(1)
+                      : "—"
+                  }
                 />
-                <WalletDetail
+                <WalletRow
                   label="Account category"
-                  value={account?.accountCategory || "Unavailable"}
+                  value={
+                    account?.accountCategory
+                      ? account.accountCategory.charAt(0).toUpperCase() +
+                        account.accountCategory.slice(1)
+                      : "—"
+                  }
                 />
-                <WalletDetail label="Currency" value={currency} />
-                <WalletDetail
+                <WalletRow
+                  label="Currency"
+                  value={currency}
+                  trailing={
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {currency}
+                    </span>
+                  }
+                />
+                <WalletRow
                   label="Account status"
-                  value={account?.accountStatus || "Unavailable"}
+                  value={
+                    account?.accountStatus
+                      ? account.accountStatus.charAt(0).toUpperCase() +
+                        account.accountStatus.slice(1)
+                      : "—"
+                  }
+                  trailing={
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        String(account?.accountStatus).toLowerCase() ===
+                        "active"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-rose-50 text-rose-700"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          String(account?.accountStatus).toLowerCase() ===
+                          "active"
+                            ? "bg-emerald-500"
+                            : "bg-rose-500"
+                        }`}
+                      />
+                      {account?.accountStatus
+                        ? account.accountStatus.charAt(0).toUpperCase() +
+                          account.accountStatus.slice(1)
+                        : "—"}
+                    </span>
+                  }
                 />
-                <WalletDetail
+              </div>
+            ) : null}
+          </div>
+
+          {/* Contact */}
+          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <User size={18} />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Contact & address
+                </h3>
+                <p className="text-[11.5px] text-slate-500">
+                  On file for this account
+                </p>
+              </div>
+            </div>
+
+            {account ? (
+              <div className="divide-y divide-slate-100">
+                <WalletRow
                   label="Phone number"
-                  value={account?.profile?.phoneNumber || "Unavailable"}
+                  value={account?.profile?.phoneNumber}
                 />
-                <WalletDetail
+                <WalletRow
                   label="Address"
                   value={
                     account?.profile
@@ -648,9 +755,10 @@ function Dashboard() {
                           account.profile.country,
                         ]
                           .filter(Boolean)
-                          .join(", ") || "Unavailable"
-                      : "Unavailable"
+                          .join(", ")
+                      : ""
                   }
+                  multiline
                 />
               </div>
             ) : null}
@@ -687,11 +795,7 @@ function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
   );
 }
 
-/**
- * Opay-style transaction list.
- * Primary line = counterparty name (sender or recipient from your backend).
- * Secondary line = bank/wallet · type · status · time.
- */
+
 function TransactionList({
   transactions,
   error,
@@ -839,16 +943,51 @@ function DashboardActionCard({ title, icon: Icon, iconColor, onClick }) {
   );
 }
 
-function WalletDetail({ label, value }) {
+function WalletRow({ label, value, trailing, multiline = false }) {
+  const empty = !value;
   return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
-      <p className="mt-1 break-words text-sm font-semibold text-slate-800">
-        {value}
-      </p>
+    <div className="flex items-start justify-between gap-4 px-5 py-3.5">
+      <p className="shrink-0 text-[12px] text-slate-500">{label}</p>
+      <div className="min-w-0 flex-1 text-right">
+        {trailing || (
+          <p
+            className={`text-[13px] ${
+              empty
+                ? "italic text-slate-400"
+                : "font-medium text-slate-800"
+            } ${multiline ? "break-words text-right" : "truncate"}`}
+          >
+            {empty ? "Not provided" : value}
+          </p>
+        )}
+      </div>
     </div>
+  );
+}
+
+/* Small "copy" icon button used on the account number strip. */
+function CopyButton({ value, label = "text" }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable — silently ignore */
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={`Copy ${label}`}
+      className="shrink-0 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/25"
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
   );
 }
 

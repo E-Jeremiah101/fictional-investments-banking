@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Settings as SettingsIcon,
   User,
   Lock,
   KeyRound,
@@ -14,15 +14,22 @@ import {
   MapPin,
   Home,
   Users,
+  Trash2,
+  LogOut,
+  ChevronRight,
+  Info,
+  X,
+  Save,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { getMyAccount } from "../services/accountService";
+import { getMyAccount, updateMyProfile } from "../services/accountService";
 import api from "../services/axios.js";
 
 const inputClass =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
 
-/* ---------- small helpers ---------- */
+/* ---------- shared ---------- */
 
 function useAutoDismiss(state, setState, ms = 4500) {
   useEffect(() => {
@@ -42,7 +49,7 @@ function Feedback({ state }) {
   return (
     <div
       role={ok ? "status" : "alert"}
-      className={`mt-4 flex items-start gap-2 rounded-md border px-3 py-2.5 text-[12.5px] ${
+      className={`mt-3 flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[12.5px] ${
         ok
           ? "border-emerald-200 bg-emerald-50 text-emerald-800"
           : "border-rose-200 bg-rose-50 text-rose-800"
@@ -73,7 +80,7 @@ function PasswordInput({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-[12px] font-semibold text-gray-700"
+        className="mb-1.5 block text-[12.5px] font-semibold text-gray-700"
       >
         {label}
       </label>
@@ -113,7 +120,7 @@ function PinInput({ id, label, value, onChange, placeholder, error }) {
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-[12px] font-semibold text-gray-700"
+        className="mb-1.5 block text-[12.5px] font-semibold text-gray-700"
       >
         {label}
       </label>
@@ -139,71 +146,616 @@ function PinInput({ id, label, value, onChange, placeholder, error }) {
   );
 }
 
+/* ---------- nav ---------- */
+
+const SECTIONS = [
+  { id: "profile", label: "Profile", icon: User, hint: "Personal details" },
+  {
+    id: "security",
+    label: "Security",
+    icon: ShieldCheck,
+    hint: "Password & PIN",
+  },
+  {
+    id: "danger",
+    label: "Danger zone",
+    icon: Trash2,
+    hint: "Logout & account",
+  },
+];
+
 /* ---------- main ---------- */
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
 
+  const [active, setActive] = useState("profile");
   const [account, setAccount] = useState(null);
   const [loadingAccount, setLoadingAccount] = useState(true);
-  const [tab, setTab] = useState("password"); // "password" | "pin"
 
-  const [passwordForm, setPasswordForm] = useState({
+  const reloadAccount = async () => {
+    try {
+      const data = await getMyAccount();
+      setAccount(data || null);
+    } catch (err) {
+      console.error("Unable to load account information.", err);
+    }
+  };
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const data = await getMyAccount();
+        if (live) setAccount(data || null);
+      } catch (err) {
+        console.error("Unable to load account information.", err);
+      } finally {
+        if (live) setLoadingAccount(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
+  const handleSaved = async (updated) => {
+    updateUser?.(updated);
+    await reloadAccount();
+  };
+
+  return (
+    <div className="space-y-6">
+     
+
+      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+        {/* Left nav — flat list, no card chrome */}
+        <aside className="h-max lg:sticky lg:top-24">
+          <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-0.5 lg:overflow-visible">
+            {SECTIONS.map(({ id, label, icon: Icon }) => {
+              const isActive = active === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActive(id)}
+                  className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition lg:w-full ${
+                    isActive
+                      ? "bg-[#0b3b8c]/10 text-[#0b3b8c]"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Icon size={16} />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <section className="min-w-0">
+          {active === "profile" && (
+            <ProfilePanel
+              user={user}
+              account={account}
+              loading={loadingAccount}
+              onSaved={handleSaved}
+            />
+          )}
+          {active === "security" && <SecurityPanel />}
+          {active === "danger" && <DangerPanel onLogout={handleLogout} />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- panel shell ---------- */
+
+function Panel({ title, description, children }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-5 py-4">
+        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        {description && (
+          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        )}
+      </div>
+      <div className="px-5 py-2">{children}</div>
+    </div>
+  );
+}
+
+/* ---------- flat row ---------- */
+
+function Row({ icon: Icon, label, value, onClick, locked = false }) {
+  const empty = !value;
+  const Comp = onClick && !locked ? "button" : "div";
+
+  return (
+    <Comp
+      type={Comp === "button" ? "button" : undefined}
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 border-b border-slate-100 py-3.5 text-left last:border-b-0 ${
+        Comp === "button" ? "group transition hover:bg-slate-50/60" : ""
+      }`}
+    >
+      <Icon
+        size={16}
+        className={`shrink-0 ${locked ? "text-slate-300" : "text-slate-400"}`}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] text-slate-500">{label}</p>
+        <p
+          className={`mt-0.5 truncate text-[13.5px] ${
+            empty ? "italic text-slate-400" : "font-medium text-slate-800"
+          }`}
+        >
+          {empty ? "Not provided" : value}
+        </p>
+      </div>
+      {locked ? (
+        <Lock size={13} className="shrink-0 text-slate-300" />
+      ) : onClick ? (
+        <ChevronRight
+          size={16}
+          className="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500"
+        />
+      ) : null}
+    </Comp>
+  );
+}
+
+/* ---------- profile ---------- */
+
+function ProfilePanel({ user, account, loading, onSaved }) {
+  if (loading) return <SkeletonProfile />;
+
+  return (
+    <div className="space-y-5">
+      <IdentitySection user={user} onSaved={onSaved} />
+      <AddressSection user={user} onSaved={onSaved} />
+      <NextOfKinSection user={user} onSaved={onSaved} />
+      <BankingSection account={account} />
+    </div>
+  );
+}
+
+function IdentitySection({ user, onSaved }) {
+  return (
+    <Panel
+      title="Identity"
+      
+    >
+      <Row icon={User} label="First name" value={user?.firstName} locked />
+      <Row icon={User} label="Last name" value={user?.lastName} locked />
+      <EditableRow
+        icon={Mail}
+        label="Email address"
+        value={user?.email}
+        field={{
+          name: "email",
+          type: "email",
+          placeholder: "you@example.com",
+          autoComplete: "email",
+          required: true,
+          validate: (v) =>
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+              ? ""
+              : "Enter a valid email address.",
+        }}
+        onSaved={onSaved}
+      />
+      <EditableRow
+        icon={Phone}
+        label="Phone number"
+        value={user?.phoneNumber}
+        field={{
+          name: "phoneNumber",
+          type: "tel",
+          placeholder: "+234 800 000 0000",
+          autoComplete: "tel",
+        }}
+        onSaved={onSaved}
+      />
+    </Panel>
+  );
+}
+
+function AddressSection({ user, onSaved }) {
+  const fields = [
+    {
+      name: "country",
+      label: "Country",
+      icon: MapPin,
+      placeholder: "e.g. Nigeria",
+      autoComplete: "country-name",
+    },
+    {
+      name: "state",
+      label: "State / Region",
+      icon: MapPin,
+      placeholder: "e.g. Lagos",
+      autoComplete: "address-level1",
+    },
+    {
+      name: "city",
+      label: "City",
+      icon: MapPin,
+      placeholder: "e.g. Ikeja",
+      autoComplete: "address-level2",
+    },
+    {
+      name: "houseAddress",
+      label: "Street address",
+      icon: Home,
+      placeholder: "e.g. 12 Adeola Odeku St",
+      autoComplete: "street-address",
+    },
+    {
+      name: "zipCode",
+      label: "ZIP / Postal code",
+      icon: Home,
+      placeholder: "e.g. 100001",
+      autoComplete: "postal-code",
+    },
+  ];
+
+  return (
+    <Panel
+      title="Address"
+    >
+      {fields.map((f) => (
+        <EditableRow
+          key={f.name}
+          icon={f.icon}
+          label={f.label}
+          value={user?.[f.name]}
+          field={{
+            name: f.name,
+            placeholder: f.placeholder,
+            autoComplete: f.autoComplete,
+          }}
+          onSaved={onSaved}
+        />
+      ))}
+    </Panel>
+  );
+}
+
+function NextOfKinSection({ user, onSaved }) {
+  const fields = [
+    {
+      name: "nextOfKinName",
+      label: "Full name",
+      icon: Users,
+      placeholder: "e.g. John Doe",
+    },
+    {
+      name: "nextOfKinRelationship",
+      label: "Relationship",
+      icon: Users,
+      placeholder: "e.g. Sister, Father, Spouse",
+    },
+    {
+      name: "nextOfKinPhone",
+      label: "Phone number",
+      icon: Phone,
+      placeholder: "+1 344 000 0000",
+      type: "tel",
+    },
+  ];
+
+  return (
+    <Panel
+      title="Next of kin"
+      
+    >
+      {fields.map((f) => (
+        <EditableRow
+          key={f.name}
+          icon={f.icon}
+          label={f.label}
+          value={user?.[f.name]}
+          field={{
+            name: f.name,
+            type: f.type || "text",
+            placeholder: f.placeholder,
+          }}
+          onSaved={onSaved}
+        />
+      ))}
+    </Panel>
+  );
+}
+
+function BankingSection({ account }) {
+  return (
+    <Panel
+      title="Banking"
+    >
+      <Row
+        icon={ShieldCheck}
+        label="Account number"
+        value={account?.accountNumber}
+        locked
+      />
+      <Row
+        icon={ShieldCheck}
+        label="Account name"
+        value={account?.accountName}
+        locked
+      />
+      <Row
+        icon={ShieldCheck}
+        label="Account type"
+        value={
+          account?.accountType
+            ? account.accountType.charAt(0).toUpperCase() +
+              account.accountType.slice(1)
+            : ""
+        }
+        locked
+      />
+      <Row
+        icon={ShieldCheck}
+        label="Account status"
+        value={
+          account?.accountStatus
+            ? account.accountStatus.charAt(0).toUpperCase() +
+              account.accountStatus.slice(1)
+            : ""
+        }
+        locked
+      />
+    </Panel>
+  );
+}
+
+/* ---------- editable row ---------- */
+
+function EditableRow({ icon, label, value, field, onSaved }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Row
+        icon={icon}
+        label={label}
+        value={value}
+        onClick={() => setOpen(true)}
+      />
+      {open && (
+        <FieldEditorModal
+          title={label}
+          field={field}
+          initialValue={value ?? ""}
+          onClose={() => setOpen(false)}
+          onSaved={(updated) => {
+            setOpen(false);
+            onSaved?.(updated);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function FieldEditorModal({ title, field, initialValue, onClose, onSaved }) {
+  const [value, setValue] = useState(initialValue);
+  const [state, setState] = useState({
+    loading: false,
+    message: "",
+    type: "",
+  });
+  const [error, setError] = useState("");
+
+  useAutoDismiss(state, setState);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const trimmed = value.trim();
+
+    if (field.required && !trimmed) {
+      setError(`${title} is required.`);
+      return;
+    }
+    if (field.validate) {
+      const msg = field.validate(trimmed);
+      if (msg) {
+        setError(msg);
+        return;
+      }
+    }
+    setError("");
+
+    if (trimmed === (initialValue ?? "").trim()) {
+      setState({
+        loading: false,
+        message: "No changes to save.",
+        type: "error",
+      });
+      return;
+    }
+
+    setState({ loading: true, message: "", type: "" });
+    try {
+      const updated = await updateMyProfile({ [field.name]: trimmed });
+      onSaved?.(updated);
+    } catch (err) {
+      setState({
+        loading: false,
+        message: err.response?.data?.message || "Unable to save your change.",
+        type: "error",
+      });
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={submit} className="space-y-3">
+          <input
+            type={field.type || "text"}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={field.placeholder}
+            autoComplete={field.autoComplete}
+            autoFocus
+            className={`${inputClass} ${error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-500/15" : ""}`}
+          />
+          {error && (
+            <p className="flex items-center gap-1.5 text-[11.5px] text-rose-700">
+              <AlertCircle size={12} />
+              {error}
+            </p>
+          )}
+
+          <Feedback state={state} />
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-3 py-2 text-[12.5px] font-medium text-slate-600 hover:bg-slate-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={state.loading}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b8c] px-3 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:opacity-60"
+            >
+              {state.loading ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  Saving
+                </>
+              ) : (
+                <>
+                  <Save size={13} />
+                  Save
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function SkeletonProfile() {
+  return (
+    <div className="space-y-5">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+        >
+          <div className="mb-3 h-4 w-24 animate-pulse rounded bg-slate-100" />
+          {[0, 1, 2].map((j) => (
+            <div key={j} className="h-12 animate-pulse rounded bg-slate-50" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- security ---------- */
+
+function SecurityPanel() {
+  const [tab, setTab] = useState("password");
+
+  return (
+    <Panel
+      
+
+    >
+      <div className="mb-5 flex gap-1 border-b border-slate-100">
+        {[
+          { id: "password", label: "Password", icon: Lock },
+          { id: "pin", label: "Transaction PIN", icon: KeyRound },
+        ].map(({ id, label, icon: Icon }) => {
+          const isActive = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`inline-flex items-center gap-2 border-b-2 px-3 pb-2.5 pt-1 text-[13px] font-semibold transition ${
+                isActive
+                  ? "border-[#0b3b8c] text-[#0b3b8c]"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="pb-4">
+        {tab === "password" ? <ChangePasswordForm /> : <ChangePinForm />}
+      </div>
+    </Panel>
+  );
+}
+
+function ChangePasswordForm() {
+  const [form, setForm] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
-  const [pinForm, setPinForm] = useState({
-    currentPassword: "",
-    newPin: "",
-    confirmPin: "",
-  });
-
-  const [passwordState, setPasswordState] = useState({
+  const [state, setState] = useState({
     loading: false,
     message: "",
     type: "",
   });
-  const [pinState, setPinState] = useState({
-    loading: false,
-    message: "",
-    type: "",
-  });
-  const [passwordErrors, setPasswordErrors] = useState({});
-  const [pinErrors, setPinErrors] = useState({});
+  const [errors, setErrors] = useState({});
 
-  useAutoDismiss(passwordState, setPasswordState);
-  useAutoDismiss(pinState, setPinState);
+  useAutoDismiss(state, setState);
 
-  useEffect(() => {
-    let active = true;
-    const loadAccount = async () => {
-      try {
-        const data = await getMyAccount();
-        if (active) setAccount(data || null);
-      } catch (error) {
-        console.error("Unable to load account information.", error);
-      } finally {
-        if (active) setLoadingAccount(false);
-      }
-    };
-    loadAccount();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  /* live password strength */
   const strength = useMemo(() => {
-    const p = passwordForm.newPassword;
+    const p = form.newPassword;
     let score = 0;
     if (p.length >= 8) score++;
     if (/[A-Z]/.test(p)) score++;
     if (/[a-z]/.test(p)) score++;
     if (/\d/.test(p)) score++;
     if (/[^A-Za-z0-9]/.test(p)) score++;
-    return score; // 0..5
-  }, [passwordForm.newPassword]);
+    return score;
+  }, [form.newPassword]);
 
   const strengthLabel = [
     "Too weak",
@@ -222,375 +774,297 @@ export default function Settings() {
     "bg-emerald-500",
   ][strength];
 
-  const validatePassword = () => {
+  const validate = () => {
     const e = {};
-    if (!passwordForm.currentPassword)
+    if (!form.currentPassword)
       e.currentPassword = "Enter your current password.";
-    if (passwordForm.newPassword.length < 8)
+    if (form.newPassword.length < 8)
       e.newPassword = "Use at least 8 characters.";
-    if (
-      passwordForm.newPassword &&
-      passwordForm.newPassword === passwordForm.currentPassword
-    )
+    if (form.newPassword && form.newPassword === form.currentPassword)
       e.newPassword = "New password must differ from current password.";
-    if (passwordForm.confirmPassword !== passwordForm.newPassword)
+    if (form.confirmPassword !== form.newPassword)
       e.confirmPassword = "Passwords do not match.";
-    setPasswordErrors(e);
+    setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  const validatePin = () => {
-    const e = {};
-    if (!pinForm.currentPassword)
-      e.currentPassword = "Enter your current password.";
-    if (!/^\d{4}$/.test(pinForm.newPin))
-      e.newPin = "PIN must be exactly 4 digits.";
-    if (pinForm.newPin !== pinForm.confirmPin)
-      e.confirmPin = "PINs do not match.";
-    setPinErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const handlePasswordChange = async (event) => {
+  const submit = async (event) => {
     event.preventDefault();
-    setPasswordState({ loading: true, message: "", type: "" });
-    if (!validatePassword()) {
-      setPasswordState({ loading: false, message: "", type: "" });
+    setState({ loading: true, message: "", type: "" });
+    if (!validate()) {
+      setState({ loading: false, message: "", type: "" });
       return;
     }
     try {
-      const response = await api.post("/auth/change-password", {
-        currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword,
-        confirmPassword: passwordForm.confirmPassword,
-      });
-      setPasswordState({
+      const res = await api.post("/auth/change-password", form);
+      setState({
         loading: false,
-        message: response.data.message || "Password updated successfully.",
+        message: res.data.message || "Password updated successfully.",
         type: "success",
       });
-      setPasswordForm({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-      setPasswordErrors({});
-    } catch (error) {
-      setPasswordState({
+      setForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setErrors({});
+    } catch (err) {
+      setState({
         loading: false,
         message:
-          error.response?.data?.message ||
+          err.response?.data?.message ||
           "Unable to change your password right now.",
         type: "error",
       });
     }
   };
 
-  const handlePinChange = async (event) => {
+  return (
+    <form onSubmit={submit} className="max-w-md space-y-4">
+      <PasswordInput
+        id="currentPassword"
+        label="Current password"
+        value={form.currentPassword}
+        onChange={(e) =>
+          setForm((c) => ({ ...c, currentPassword: e.target.value }))
+        }
+        placeholder="Enter your current password"
+        autoComplete="current-password"
+        error={errors.currentPassword}
+      />
+
+      <div>
+        <PasswordInput
+          id="newPassword"
+          label="New password"
+          value={form.newPassword}
+          onChange={(e) =>
+            setForm((c) => ({ ...c, newPassword: e.target.value }))
+          }
+          placeholder="Enter a new password"
+          autoComplete="new-password"
+          minLength={8}
+          error={errors.newPassword}
+        />
+        {form.newPassword && (
+          <div className="mt-2">
+            <div className="flex h-1.5 gap-1">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  className={`flex-1 rounded-full transition ${
+                    i <= strength ? strengthColor : "bg-slate-200"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Strength:{" "}
+              <span className="font-semibold text-slate-700">
+                {strengthLabel}
+              </span>
+            </p>
+          </div>
+        )}
+      </div>
+
+      <PasswordInput
+        id="confirmPassword"
+        label="Confirm password"
+        value={form.confirmPassword}
+        onChange={(e) =>
+          setForm((c) => ({ ...c, confirmPassword: e.target.value }))
+        }
+        placeholder="Confirm your new password"
+        autoComplete="new-password"
+        minLength={8}
+        error={errors.confirmPassword}
+      />
+
+      <Feedback state={state} />
+
+      <div className="flex justify-end pt-1">
+        <button
+          type="submit"
+          disabled={state.loading}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0b3b8c] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {state.loading ? "Updating password…" : "Update password"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ChangePinForm() {
+  const [form, setForm] = useState({
+    currentPassword: "",
+    newPin: "",
+    confirmPin: "",
+  });
+  const [state, setState] = useState({
+    loading: false,
+    message: "",
+    type: "",
+  });
+  const [errors, setErrors] = useState({});
+
+  useAutoDismiss(state, setState);
+
+  const validate = () => {
+    const e = {};
+    if (!form.currentPassword)
+      e.currentPassword = "Enter your current password.";
+    if (!/^\d{4}$/.test(form.newPin))
+      e.newPin = "PIN must be exactly 4 digits.";
+    if (form.newPin !== form.confirmPin) e.confirmPin = "PINs do not match.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = async (event) => {
     event.preventDefault();
-    setPinState({ loading: true, message: "", type: "" });
-    if (!validatePin()) {
-      setPinState({ loading: false, message: "", type: "" });
+    setState({ loading: true, message: "", type: "" });
+    if (!validate()) {
+      setState({ loading: false, message: "", type: "" });
       return;
     }
     try {
-      const response = await api.post("/auth/change-transaction-pin", {
-        currentPassword: pinForm.currentPassword,
-        newPin: pinForm.newPin,
-        confirmPin: pinForm.confirmPin,
-      });
-      setPinState({
+      const res = await api.post("/auth/change-transaction-pin", form);
+      setState({
         loading: false,
-        message:
-          response.data.message || "Transaction PIN updated successfully.",
+        message: res.data.message || "Transaction PIN updated successfully.",
         type: "success",
       });
-      setPinForm({ currentPassword: "", newPin: "", confirmPin: "" });
-      setPinErrors({});
-    } catch (error) {
-      setPinState({
+      setForm({ currentPassword: "", newPin: "", confirmPin: "" });
+      setErrors({});
+    } catch (err) {
+      setState({
         loading: false,
         message:
-          error.response?.data?.message ||
+          err.response?.data?.message ||
           "Unable to update your transaction PIN right now.",
         type: "error",
       });
     }
   };
 
-  const personalFields = [
-    { icon: User, label: "First name", value: user?.firstName },
-    { icon: User, label: "Last name", value: user?.lastName },
-    { icon: Mail, label: "Email address", value: user?.email },
-    { icon: Phone, label: "Phone number", value: user?.phoneNumber },
-    {
-      icon: ShieldCheck,
-      label: "Account number",
-      value: account?.accountNumber,
-    },
-    { icon: MapPin, label: "Country", value: user?.country },
-    { icon: MapPin, label: "State", value: user?.state },
-    { icon: MapPin, label: "City", value: user?.city },
-    { icon: Home, label: "Address", value: user?.houseAddress },
-    { icon: Home, label: "ZIP code", value: user?.zipCode },
-    { icon: Users, label: "Next of kin", value: user?.nextOfKinName },
-    { icon: Users, label: "Relationship", value: user?.nextOfKinRelationship },
-  ];
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-    
+    <form onSubmit={submit} className="max-w-md space-y-4">
+      <PasswordInput
+        id="pinCurrentPassword"
+        label="Current password"
+        value={form.currentPassword}
+        onChange={(e) =>
+          setForm((c) => ({ ...c, currentPassword: e.target.value }))
+        }
+        placeholder="Enter your current password"
+        autoComplete="current-password"
+        error={errors.currentPassword}
+      />
 
-      {/* Personal info */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-slate-100 p-2.5 text-slate-700">
-              <User size={20} />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                Personal information
-              </h2>
-              <p className="text-xs text-slate-500">
-                Your registered account details
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <PinInput
+          id="newPin"
+          label="New PIN"
+          value={form.newPin}
+          onChange={(e) =>
+            setForm((c) => ({
+              ...c,
+              newPin: e.target.value.replace(/\D/g, "").slice(0, 4),
+            }))
+          }
+          placeholder="••••"
+          error={errors.newPin}
+        />
+        <PinInput
+          id="confirmPin"
+          label="Confirm PIN"
+          value={form.confirmPin}
+          onChange={(e) =>
+            setForm((c) => ({
+              ...c,
+              confirmPin: e.target.value.replace(/\D/g, "").slice(0, 4),
+            }))
+          }
+          placeholder="••••"
+          error={errors.confirmPin}
+        />
+      </div>
 
-        {loadingAccount ? null : (
-          <div className="grid gap-3 p-6 sm:grid-cols-2 lg:grid-cols-3">
-            {personalFields.map((f) => (
-              <Detail
-                key={f.label}
-                icon={f.icon}
-                label={f.label}
-                value={f.value}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      <p className="text-[11.5px] text-slate-500">
+        Your 4-digit PIN is required to authorize withdrawals and trades. Don't
+        share it with anyone.
+      </p>
 
-      {/* Security — tabbed */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
-          <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Security</h2>
-            <p className="text-xs text-slate-500">
-              Protect your account with a strong password and a transaction PIN
-            </p>
-          </div>
-        </div>
+      <Feedback state={state} />
 
-        {/* Tabs */}
-        <div className="border-b border-slate-100 px-6">
-          <div className="flex gap-1 -mb-px">
-            {[
-              { id: "password", label: "Password", icon: Lock },
-              { id: "pin", label: "Transaction PIN", icon: KeyRound },
-            ].map(({ id, label, icon: Icon }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={`inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] font-semibold transition ${
-                    active
-                      ? "border-[#0b3b8c] text-[#0b3b8c]"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-                >
-                  <Icon size={15} />
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="p-6">
-          {tab === "password" ? (
-            <form
-              onSubmit={handlePasswordChange}
-              className="max-w-md space-y-4"
-            >
-              <PasswordInput
-                id="currentPassword"
-                label="Current password"
-                value={passwordForm.currentPassword}
-                onChange={(e) =>
-                  setPasswordForm((c) => ({
-                    ...c,
-                    currentPassword: e.target.value,
-                  }))
-                }
-                placeholder="Enter your current password"
-                autoComplete="current-password"
-                error={passwordErrors.currentPassword}
-              />
-
-              <div>
-                <PasswordInput
-                  id="newPassword"
-                  label="New password"
-                  value={passwordForm.newPassword}
-                  onChange={(e) =>
-                    setPasswordForm((c) => ({
-                      ...c,
-                      newPassword: e.target.value,
-                    }))
-                  }
-                  placeholder="Enter a new password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  error={passwordErrors.newPassword}
-                />
-                {passwordForm.newPassword && (
-                  <div className="mt-2">
-                    <div className="flex h-1.5 gap-1">
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <div
-                          key={i}
-                          className={`flex-1 rounded-full transition ${i <= strength ? strengthColor : "bg-slate-200"}`}
-                        />
-                      ))}
-                    </div>
-                    <p className="mt-1 text-[11px] text-slate-500">
-                      Strength:{" "}
-                      <span className="font-semibold text-slate-700">
-                        {strengthLabel}
-                      </span>{" "}
-                      · use 8+ characters with upper, lower, number & symbol.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <PasswordInput
-                id="confirmPassword"
-                label="Confirm password"
-                value={passwordForm.confirmPassword}
-                onChange={(e) =>
-                  setPasswordForm((c) => ({
-                    ...c,
-                    confirmPassword: e.target.value,
-                  }))
-                }
-                placeholder="Confirm your new password"
-                autoComplete="new-password"
-                minLength={8}
-                error={passwordErrors.confirmPassword}
-              />
-
-              <Feedback state={passwordState} />
-
-              <div className="flex items-center justify-end pt-1">
-                <button
-                  type="submit"
-                  disabled={passwordState.loading}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#0b3b8c] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {passwordState.loading
-                    ? "Updating password…"
-                    : "Update password"}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handlePinChange} className="max-w-md space-y-4">
-              <PasswordInput
-                id="pinCurrentPassword"
-                label="Current password"
-                value={pinForm.currentPassword}
-                onChange={(e) =>
-                  setPinForm((c) => ({ ...c, currentPassword: e.target.value }))
-                }
-                placeholder="Enter your current password"
-                autoComplete="current-password"
-                error={pinErrors.currentPassword}
-              />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <PinInput
-                  id="newPin"
-                  label="New PIN"
-                  value={pinForm.newPin}
-                  onChange={(e) =>
-                    setPinForm((c) => ({
-                      ...c,
-                      newPin: e.target.value.replace(/\D/g, "").slice(0, 4),
-                    }))
-                  }
-                  placeholder="••••"
-                  error={pinErrors.newPin}
-                />
-                <PinInput
-                  id="confirmPin"
-                  label="Confirm PIN"
-                  value={pinForm.confirmPin}
-                  onChange={(e) =>
-                    setPinForm((c) => ({
-                      ...c,
-                      confirmPin: e.target.value.replace(/\D/g, "").slice(0, 4),
-                    }))
-                  }
-                  placeholder="••••"
-                  error={pinErrors.confirmPin}
-                />
-              </div>
-
-              <p className="rounded-md bg-slate-50 px-3 py-2 text-[11.5px] text-slate-600">
-                Your 4-digit PIN is required to authorize withdrawals and
-                trades. Don't share it with anyone.
-              </p>
-
-              <Feedback state={pinState} />
-
-              <div className="flex items-center justify-end pt-1">
-                <button
-                  type="submit"
-                  disabled={pinState.loading}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#0b3b8c] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {pinState.loading
-                    ? "Updating PIN…"
-                    : "Update transaction PIN"}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </section>
-    </div>
+      <div className="flex justify-end pt-1">
+        <button
+          type="submit"
+          disabled={state.loading}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0b3b8c] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {state.loading ? "Updating PIN…" : "Update transaction PIN"}
+        </button>
+      </div>
+    </form>
   );
 }
 
-/* ---------- detail tile ---------- */
+/* ---------- danger zone ---------- */
 
-function Detail({ icon: Icon, label, value }) {
-  const empty = !value;
+function DangerPanel({ onLogout }) {
+  const [loading, setLoading] = useState(false);
+
+  const handleSignOut = async () => {
+    setLoading(true);
+    try {
+      await onLogout();
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3.5">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200">
-        <Icon size={14} />
-      </span>
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          {label}
-        </p>
-        <p
-          className={`mt-1 truncate text-[13px] ${empty ? "italic text-slate-400" : "font-medium text-slate-800"}`}
+    <Panel
+
+    >
+      <div className="space-y-1 py-2">
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={loading}
+          className="flex w-full items-center gap-3 border-b border-slate-100 py-3.5 text-left transition hover:bg-slate-50/60 disabled:opacity-60"
         >
-          {empty ? "Not provided" : value}
-        </p>
+          <LogOut size={16} className="shrink-0 text-amber-600" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium text-slate-800">
+              {loading ? "Signing out…" : "Sign out of this device"}
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500">
+              You will need to log in again to use the app.
+            </p>
+          </div>
+          <ChevronRight size={16} className="shrink-0 text-slate-300" />
+        </button>
+
+        <div className="flex w-full items-start gap-3 py-3.5">
+          <Trash2 size={16} className="mt-0.5 shrink-0 text-rose-500" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium text-slate-800">
+              Delete account
+            </p>
+            <p className="mt-0.5 text-[11.5px] text-slate-500">
+              Permanently remove your account and data.
+            </p>
+            <button
+              type="button"
+              disabled
+              className="mt-2 cursor-not-allowed rounded-lg border border-rose-200 px-2.5 py-1 text-[11.5px] font-semibold text-rose-600 opacity-60"
+              title="Currently unavailablle "
+            >
+              Delete Account
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </Panel>
   );
 }

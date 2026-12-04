@@ -14,3 +14,8 @@ export const getTransactionById = async (id) => {
   const response = await api.get(`/transactions/${id}`);
   return response.data.transaction;
 };
+//update account
+export const updateMyProfile = async (payload) => {
+  const response = await api.patch("/account/profile", payload);
+  return response.data.user;
+};
