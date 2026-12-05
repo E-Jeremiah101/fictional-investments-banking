@@ -163,12 +163,13 @@ export default function LandingPage() {
         ref={headerRef}
         className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#0b1a3a]/85 backdrop-blur-xl"
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-2 md:px-4">
           <Link
             to="/"
-            className="flex items-center gap-3 px-6 py-5 transition "
+            className="flex items-center gap-3 px-3 py-5 transition "
             aria-label="Go to dashboard"
           >
+            {/* px-4 to 2 8-4 and 6to3 */}
             {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
               <img
                 src={logo}
@@ -176,16 +177,20 @@ export default function LandingPage() {
                 className="h-full w-full object-contain p-1.5"
               />
             </div> */}
-             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 backdrop-blur-sm">
-                            <img
-                              src={logo}
-                              alt="PrimeStone Capital"
-                              className="h-full w-full object-contain "
-                            />
-                          </div>
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 backdrop-blur-sm">
+              <img
+                src={logo}
+                alt="PrimeStone Capital"
+                className="h-full w-full object-contain "
+              />
+            </div>
             <div className="leading-tight">
-              <p className="text-[15px] 
-              text-slate-300 font-bold">PrimeStone Capital</p>
+              <p
+                className="text-[15px] 
+              text-slate-300 font-bold"
+              >
+                PrimeStone Capital
+              </p>
               <p className="text-[10px] uppercase tracking-widest text-slate-400">
                 Online banking
               </p>

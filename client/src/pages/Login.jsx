@@ -735,7 +735,9 @@ function Login() {
           </div>
 
           {/* Mobile hero — compact banner */}
-          <div className="relative flex flex-col justify-between px-5 py-6 text-white lg:hidden">
+          <div className="relative flex flex-col justify-between px-5 pt-6 pb-3 text-white lg:hidden">
+
+            {/* py-6 to pt6 and added pb-3 */}
             <Link
               to="/"
               className="flex items-center gap-3"
