@@ -159,7 +159,7 @@ export default function AdminLayout({
         {/* Brand */}
         <NavLink
           to="/dashboard"
-          className="flex items-center gap-3 px-6 py-5 transition hover:bg-white/5"
+          className="flex items-center gap-3 px-6 py-5 transition "
           aria-label="Go to dashboard"
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">

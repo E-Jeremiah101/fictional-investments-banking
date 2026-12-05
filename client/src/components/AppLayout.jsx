@@ -128,7 +128,7 @@ export default function AppLayout({ children }) {
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 flex-col bg-[#0b1a3a] text-white shadow-2xl lg:flex">
         <NavLink
           to="/dashboard"
-          className="flex items-center gap-3 px-6 py-5 transition hover:bg-white/5"
+          className="flex items-center gap-3 px-6 py-5 transition "
           aria-label="Go to dashboard"
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
