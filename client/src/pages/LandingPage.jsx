@@ -169,13 +169,20 @@ export default function LandingPage() {
             className="flex items-center gap-3 px-6 py-5 transition "
             aria-label="Go to dashboard"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
+            {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
               <img
                 src={logo}
                 alt="PrimeStone Capital"
                 className="h-full w-full object-contain p-1.5"
               />
-            </div>
+            </div> */}
+             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 backdrop-blur-sm">
+                            <img
+                              src={logo}
+                              alt="PrimeStone Capital"
+                              className="h-full w-full object-contain "
+                            />
+                          </div>
             <div className="leading-tight">
               <p className="text-[15px] 
               text-slate-300 font-bold">PrimeStone Capital</p>

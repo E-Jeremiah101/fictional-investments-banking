@@ -745,7 +745,7 @@ function Login() {
                 <img
                   src={logo}
                   alt="PrimeStone Capital"
-                  className="h-full w-full object-contain p-1"
+                  className="h-full w-full object-contain "
                 />
               </div>
               <div className="leading-tight">
@@ -757,20 +757,21 @@ function Login() {
             </Link>
 
             <div className="mt-6">
+              
+            </div>
+            <div className="mt-6">
               <h1 className="text-xl font-medium leading-tight tracking-tight">
                 Access your account
               </h1>
             </div>
 
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-white/60">
-              
-            </div>
+           
           </div>
         </div>
 
         {/* Right: form panel */}
         <div className="flex flex-col bg-white">
-          <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
+          <div className="flex flex-1 items-center justify-center px-5 pb-10 sm:px-8">
             <div className="w-full max-w-sm">
               {challengeToken ? (
                 <PinEntryScreen

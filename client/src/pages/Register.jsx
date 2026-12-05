@@ -835,14 +835,14 @@ function Register() {
           <div className="relative flex flex-col justify-between px-5 py-5 text-white lg:hidden">
             <Link
               to="/"
-              className="flex items-center gap-3"
+              className="flex items-center gap-3 "
               aria-label="Go to home"
             >
               <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 backdrop-blur-sm">
                 <img
                   src={logo}
                   alt="PrimeStone Capital"
-                  className="h-full w-full object-contain p-1"
+                  className="h-full w-full object-contain "
                 />
               </div>
               <div className="leading-tight">
@@ -854,10 +854,11 @@ function Register() {
             </Link>
 
             <div className="mt-4 flex items-center justify-between gap-3">
-              <h1 className="text-lg font-medium leading-tight">
+            </div>
+            <div className="mt-9 flex items-center justify-between gap-3">
+              <h1 className="text-xl font-medium leading-tight tracking-tight">
                 Create your account in minutes.
               </h1>
-              
             </div>
           </div>
         </div>
@@ -870,7 +871,6 @@ function Register() {
               <p className="text-sm font-semibold text-slate-900">
                 Personal Account Application
               </p>
-             
             </div>
             <Link
               to="/login"
