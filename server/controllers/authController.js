@@ -2,10 +2,13 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import User from "../models/User.js";
-import Account from '../models/Account.js';
-import {randomInt} from 'node:crypto';
-
-
+import Account from "../models/Account.js";
+import { randomInt } from "node:crypto";
+import {
+  sendWelcomeEmail,
+  sendPasswordResetEmail,
+  sendPasswordChangedEmail,
+} from "../utils/sendEmails.js";
 
 const generateAccountNumber = () => {
   return String(randomInt(1000000000, 10000000000));
@@ -24,11 +27,9 @@ const createPinChallengeToken = (userId, purpose) => {
     throw new Error("JWT_SECRET is missing from the .env file");
   }
 
-  return jwt.sign(
-    { id: userId, purpose },
-    process.env.JWT_SECRET,
-    { expiresIn: "5m" },
-  );
+  return jwt.sign({ id: userId, purpose }, process.env.JWT_SECRET, {
+    expiresIn: "5m",
+  });
 };
 
 const setAuthCookie = (res, token) => {
@@ -40,6 +41,157 @@ const setAuthCookie = (res, token) => {
   });
 };
 
+// export const register = async (req, res) => {
+//   try {
+//     const {
+//       firstName,
+//       lastName,
+//       email,
+//       password,
+//       transactionPin,
+//       phoneNumber,
+//       houseAddress,
+//       city,
+//       state,
+//       zipCode,
+//       country,
+//       nextOfKinName,
+//       nextOfKinRelationship,
+//       nextOfKinPhone,
+//       monthlySalary,
+//       accountType,
+//       accountCategory,
+//     } = req.body;
+//     const requiredTextFields = [
+//       firstName,
+//       lastName,
+//       email,
+//       phoneNumber,
+//       houseAddress,
+//       city,
+//       state,
+//       zipCode,
+//       country,
+//       nextOfKinName,
+//       nextOfKinRelationship,
+//       nextOfKinPhone,
+//     ];
+
+//     if (
+//       requiredTextFields.some(
+//         (value) => typeof value !== "string" || !value.trim(),
+//       ) ||
+//       typeof password !== "string" ||
+//       !password ||
+//       typeof transactionPin !== "string" ||
+//       !/^\d{4}$/.test(transactionPin) ||
+//       typeof monthlySalary !== "number" ||
+//       !Number.isFinite(monthlySalary) ||
+//       monthlySalary < 0 ||
+//       !["checking", "savings"].includes(accountType) ||
+//       !["personal", "student", "business"].includes(accountCategory)
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Please provide all required fields.",
+//       });
+//     }
+
+//     if (password.length < 8) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Password must contain at least 8 characters.",
+//       });
+//     }
+
+//     const normalizedEmail = email.trim().toLowerCase();
+
+//     const existingUser = await User.findOne({
+//       email: normalizedEmail,
+//     });
+
+//     if (existingUser) {
+//       return res.status(409).json({
+//         success: false,
+//         message: "An account with this email already exists.",
+//       });
+//     }
+
+//     const hashedPassword = await bcrypt.hash(password, 12);
+//     const transactionPinSalt = crypto.randomBytes(16).toString("hex");
+//     const transactionPinHash = crypto
+//       .scryptSync(transactionPin, transactionPinSalt, 64)
+//       .toString("hex");
+
+//     const user = await User.create({
+//       firstName: firstName.trim(),
+//       lastName: lastName.trim(),
+//       email: normalizedEmail,
+//       password: hashedPassword,
+//       transactionPinHash,
+//       transactionPinSalt,
+//       role: "customer",
+//       phoneNumber: phoneNumber.trim(),
+//       houseAddress: houseAddress.trim(),
+//       city: city.trim(),
+//       state: state.trim(),
+//       zipCode: zipCode.trim(),
+//       country: country.trim(),
+//       nextOfKinName: nextOfKinName.trim(),
+//       nextOfKinRelationship: nextOfKinRelationship.trim(),
+//       nextOfKinPhone: nextOfKinPhone.trim(),
+//       monthlySalary,
+//     });
+
+//     try {
+//       await Account.create({
+//         user: user._id,
+//         accountNumber: generateAccountNumber(),
+//         accountName: `${user.firstName} ${user.lastName}`,
+//         accountType,
+//         accountCategory,
+//         currency: "USD",
+//         balanceCents: 0,
+//         investmentEarningsBalanceAdjusted: true,
+//         isTest: true,
+//       });
+//     } catch (error) {
+//       await User.deleteOne({ _id: user._id });
+//       throw error;
+//     }
+
+//     const token = createToken(user._id);
+//     setAuthCookie(res, token);
+
+//     return res.status(201).json({
+//       success: true,
+//       message: "Account created successfully.",
+//       user: {
+//         id: user._id,
+//         firstName: user.firstName,
+//         lastName: user.lastName,
+//         email: user.email,
+//         role: user.role,
+//         phoneNumber: user.phoneNumber,
+//         profilePhotoUrl: user.profilePhotoUrl,
+//       },
+//     });
+//   } catch (error) {
+//     if (error.code === 11000) {
+//       return res.status(409).json({
+//         success: false,
+//         message: "An account with this email already exists.",
+//       });
+//     }
+
+//     console.error("Registration error:", error.message);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Unable to create account at this time.",
+//     });
+//   }
+// };
 export const register = async (req, res) => {
   try {
     const {
@@ -96,10 +248,17 @@ export const register = async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    if (
+      password.length < 8 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Password must contain at least 8 characters.",
+        message:
+          "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.",
       });
     }
 
@@ -121,7 +280,6 @@ export const register = async (req, res) => {
     const transactionPinHash = crypto
       .scryptSync(transactionPin, transactionPinSalt, 64)
       .toString("hex");
-
 
     const user = await User.create({
       firstName: firstName.trim(),
@@ -158,15 +316,25 @@ export const register = async (req, res) => {
     } catch (error) {
       await User.deleteOne({ _id: user._id });
       throw error;
-    } 
+    }
 
     const token = createToken(user._id);
     setAuthCookie(res, token);
 
+    // Send welcome email — do not block or fail signup if it errors
+    try {
+      await sendWelcomeEmail({
+        to: user.email,
+        firstName: user.firstName,
+      });
+    } catch (emailError) {
+      console.error("Welcome email failed:", emailError.message);
+    }
+
     return res.status(201).json({
       success: true,
       message: "Account created successfully.",
-      user: { 
+      user: {
         id: user._id,
         firstName: user.firstName,
         lastName: user.lastName,
@@ -192,7 +360,6 @@ export const register = async (req, res) => {
     });
   }
 };
-
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -426,7 +593,8 @@ export const changePassword = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Current password, new password, and confirmation are required.",
+        message:
+          "Current password, new password, and confirmation are required.",
       });
     }
 
@@ -483,7 +651,8 @@ export const changeTransactionPin = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please enter a valid 4-digit transaction PIN and your current password.",
+        message:
+          "Please enter a valid 4-digit transaction PIN and your current password.",
       });
     }
 
@@ -550,4 +719,148 @@ export const getAdmin = async (req, res) => {
       profilePhotoUrl: req.user.profilePhotoUrl,
     },
   });
+};
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (typeof email !== "string" || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide your email address.",
+      });
+    }
+
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    });
+
+    const genericMessage =
+      "If an account with that email exists, we've sent a password reset link.";
+
+    if (!user) {
+      return res.status(200).json({ success: true, message: genericMessage });
+    }
+
+    if (user.accountStatus !== "active") {
+      return res.status(200).json({ success: true, message: genericMessage });
+    }
+
+    // Generate a random token, store only its hash in the DB
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+
+    user.resetPasswordToken = hashedToken;
+    user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000); // 30 min
+    await user.save({ validateBeforeSave: false });
+
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+    const resetUrl = `${clientUrl}/reset-password?token=${rawToken}`;
+
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        firstName: user.firstName,
+        resetUrl,
+      });
+    } catch (emailError) {
+      // If the email fails, clear the token so the user can retry cleanly
+      user.resetPasswordToken = null;
+      user.resetPasswordExpires = null;
+      await user.save({ validateBeforeSave: false });
+
+      console.error("Password reset email failed:", emailError.message);
+      return res.status(500).json({
+        success: false,
+        message:
+          "Unable to send the reset email at this time. Please try again.",
+      });
+    }
+
+    return res.status(200).json({ success: true, message: genericMessage });
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process your request at this time.",
+    });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { token, newPassword, confirmPassword } = req.body;
+
+    if (
+      typeof token !== "string" ||
+      !token ||
+      typeof newPassword !== "string" ||
+      !newPassword ||
+      typeof confirmPassword !== "string" ||
+      !confirmPassword
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Token, new password, and confirmation are required.",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain at least 8 characters.",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "New password and confirmation do not match.",
+      });
+    }
+
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select("+resetPasswordToken +resetPasswordExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "This reset link is invalid or has expired. Please request a new one.",
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.resetPasswordToken = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+
+    try {
+      await sendPasswordChangedEmail({
+        to: user.email,
+        firstName: user.firstName,
+      });
+    } catch (emailError) {
+      console.error("Password changed email failed:", emailError.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Your password has been reset. You can now log in.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset your password at this time.",
+    });
+  }
 };
