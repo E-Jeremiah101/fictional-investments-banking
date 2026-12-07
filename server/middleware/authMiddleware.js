@@ -28,7 +28,7 @@ export const protect = async (req, res, next) => {
     }
 
     const user = await User.findById(decoded.id).select(
-      "_id firstName lastName email role accountStatus phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone monthlySalary",
+      "_id firstName lastName email role accountStatus phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone monthlySalary profilePhotoUrl",
     );
 
     if (!user || user.accountStatus !== "active") {

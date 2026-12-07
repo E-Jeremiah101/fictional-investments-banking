@@ -19,10 +19,10 @@ export const uploadBufferToCloudinary = (buffer, options = {}) =>
 
 // Deletes a previously uploaded asset by public_id. Best-effort: logs but
 // does not throw, so a failed cleanup can't fail the user's request.
-export const deleteCloudinaryAsset = async (publicId) => {
+export const deleteCloudinaryAsset = async (publicId, resourceType = "auto") => {
   if (!publicId) return;
   try {
-    await cloudinary.uploader.destroy(publicId, { resource_type: "auto" });
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   } catch (error) {
     console.error("Cloudinary cleanup error:", error.message);
   }

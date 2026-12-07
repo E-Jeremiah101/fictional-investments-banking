@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -21,10 +21,12 @@ import {
   X,
   Save,
   Loader2,
+  Camera,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getMyAccount, updateMyProfile } from "../services/accountService";
 import api from "../services/axios.js";
+import UserAvatar from "../components/UserAvatar";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
@@ -216,8 +218,6 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-     
-
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
         {/* Left nav — flat list, no card chrome */}
         <aside className="h-max lg:sticky lg:top-24">
@@ -323,6 +323,7 @@ function ProfilePanel({ user, account, loading, onSaved }) {
 
   return (
     <div className="space-y-5">
+      <ProfilePhotoSection user={user} onSaved={onSaved} />
       <IdentitySection user={user} onSaved={onSaved} />
       <AddressSection user={user} onSaved={onSaved} />
       <NextOfKinSection user={user} onSaved={onSaved} />
@@ -331,12 +332,89 @@ function ProfilePanel({ user, account, loading, onSaved }) {
   );
 }
 
+function ProfilePhotoSection({ user, onSaved }) {
+  const inputRef = useRef(null);
+  const [state, setState] = useState({ loading: false, message: "", type: "" });
+  useAutoDismiss(state, setState);
+
+  const handleUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setState({
+        loading: false,
+        message: "Profile photo must be 5 MB or smaller.",
+        type: "error",
+      });
+      event.target.value = "";
+      return;
+    }
+
+    setState({ loading: true, message: "", type: "" });
+    const formData = new FormData();
+    formData.append("photo", file);
+
+    try {
+      const response = await api.post("/account/profile-photo", formData);
+      onSaved?.(response.data.user);
+      setState({
+        loading: false,
+        message: "Profile photo updated successfully.",
+        type: "success",
+      });
+    } catch (error) {
+      setState({
+        loading: false,
+        message:
+          error.response?.data?.message ||
+          "Unable to update your profile photo right now.",
+        type: "error",
+      });
+    } finally {
+      event.target.value = "";
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-4 py-3">
+        <UserAvatar user={user} className="h-20 w-20 text-xl" />
+        <div className="flex-1">
+          <p className="text-sm font-medium text-slate-800">
+            {user?.lastName} {user?.firstName}
+          </p>
+
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleUpload}
+            className="sr-only"
+          />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={state.loading}
+            className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#0b3b8c] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {state.loading ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Camera size={14} />
+            )}
+            {user?.profilePhotoUrl ? "Update photo" : "Upload photo"}
+          </button>
+          <Feedback state={state} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function IdentitySection({ user, onSaved }) {
   return (
-    <Panel
-      title="Identity"
-      
-    >
+    <Panel title="Identity">
       <Row icon={User} label="First name" value={user?.firstName} locked />
       <Row icon={User} label="Last name" value={user?.lastName} locked />
       <EditableRow
@@ -412,9 +490,7 @@ function AddressSection({ user, onSaved }) {
   ];
 
   return (
-    <Panel
-      title="Address"
-    >
+    <Panel title="Address">
       {fields.map((f) => (
         <EditableRow
           key={f.name}
@@ -457,10 +533,7 @@ function NextOfKinSection({ user, onSaved }) {
   ];
 
   return (
-    <Panel
-      title="Next of kin"
-      
-    >
+    <Panel title="Next of kin">
       {fields.map((f) => (
         <EditableRow
           key={f.name}
@@ -481,9 +554,7 @@ function NextOfKinSection({ user, onSaved }) {
 
 function BankingSection({ account }) {
   return (
-    <Panel
-      title="Banking"
-    >
+    <Panel title="Banking">
       <Row
         icon={ShieldCheck}
         label="Account number"

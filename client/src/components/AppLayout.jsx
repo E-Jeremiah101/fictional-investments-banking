@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import SupportChatWidget from "./SupportChatWidget";
+import UserAvatar from "./UserAvatar";
 import logo from "../assets/PrimeStoneNoBg.png"
 
 const navigation = [
@@ -53,13 +54,6 @@ export default function AppLayout({ children }) {
   const isAdmin = user?.role === "admin";
 
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const initials =
-    [user?.firstName, user?.lastName]
-      .filter(Boolean)
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase() || "CU";
 
   const userName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Customer";
@@ -242,9 +236,10 @@ export default function AppLayout({ children }) {
           {/* Panel header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b3b8c] text-[11px] font-bold text-white">
-                {initials}
-              </div>
+              <UserAvatar
+                user={user}
+                className="h-8 w-8 text-[11px]"
+              />
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[12.5px] font-semibold text-gray-900">
                   {userName}
@@ -396,9 +391,7 @@ export default function AppLayout({ children }) {
               <div className="mx-1 h-6 w-px bg-gray-200" />
 
               <div className="flex items-center gap-2.5 pl-1">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0b3b8c] text-[11px] font-bold text-white">
-                  {initials}
-                </div>
+                <UserAvatar user={user} className="h-8 w-8 text-[11px]" />
               </div>
             </div>
           </div>

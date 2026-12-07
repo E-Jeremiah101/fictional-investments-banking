@@ -173,6 +173,7 @@ export const register = async (req, res) => {
         email: user.email,
         role: user.role,
         phoneNumber: user.phoneNumber,
+        profilePhotoUrl: user.profilePhotoUrl,
       },
     });
   } catch (error) {
@@ -386,6 +387,7 @@ export const verifyTransactionPin = async (req, res) => {
         lastName: user.lastName,
         email: user.email,
         role: user.role,
+        profilePhotoUrl: user.profilePhotoUrl,
       },
     });
   } catch (error) {
@@ -545,6 +547,7 @@ export const getAdmin = async (req, res) => {
       nextOfKinRelationship: req.user.nextOfKinRelationship,
       nextOfKinPhone: req.user.nextOfKinPhone,
       monthlySalary: req.user.monthlySalary,
+      profilePhotoUrl: req.user.profilePhotoUrl,
     },
   });
 };

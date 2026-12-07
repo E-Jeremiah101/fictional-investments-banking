@@ -84,6 +84,18 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
 
+    profilePhotoUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    profilePhotoPublicId: {
+      type: String,
+      default: "",
+      select: false,
+    },
+
     password: {
       type: String,
       required: [true, "Password is required"],

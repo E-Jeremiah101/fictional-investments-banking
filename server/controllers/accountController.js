@@ -1,6 +1,10 @@
 import Account from "../models/Account.js";
 import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
 import User from "../models/User.js"
+import {
+  deleteCloudinaryAsset,
+  uploadBufferToCloudinary,
+} from "../utils/cloudinaryUpload.js";
 
 export const getMyAccount = async (req, res) => {
   try {
@@ -132,7 +136,7 @@ export const updateMyProfile = async (req, res) => {
       { $set: updates },
       { new: true, runValidators: true },
     ).select(
-      "firstName lastName email phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone role accountStatus",
+      "firstName lastName email phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone role accountStatus profilePhotoUrl",
     );
 
     if (!user) {
@@ -161,6 +165,7 @@ export const updateMyProfile = async (req, res) => {
         nextOfKinPhone: user.nextOfKinPhone,
         role: user.role,
         accountStatus: user.accountStatus,
+        profilePhotoUrl: user.profilePhotoUrl,
       },
     });
   } catch (error) {
@@ -177,6 +182,68 @@ export const updateMyProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to update your profile right now.",
+    });
+  }
+};
+
+export const updateProfilePhoto = async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({
+      success: false,
+      message: "Choose a profile photo to upload.",
+    });
+  }
+
+  let uploaded;
+  try {
+    uploaded = await uploadBufferToCloudinary(req.file.buffer, {
+      folder: "profile-photos",
+      resource_type: "image",
+      transformation: [{ width: 800, height: 800, crop: "limit" }],
+    });
+
+    if (!uploaded?.secure_url || !uploaded?.public_id) {
+      throw new Error("Cloudinary did not return the uploaded photo details.");
+    }
+
+    const user = await User.findById(req.user._id).select(
+      "+profilePhotoPublicId",
+    );
+    if (!user) {
+      await deleteCloudinaryAsset(uploaded.public_id, "image");
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    const previousPublicId = user.profilePhotoPublicId;
+    user.profilePhotoUrl = uploaded.secure_url;
+    user.profilePhotoPublicId = uploaded.public_id;
+    await user.save();
+
+    await deleteCloudinaryAsset(previousPublicId, "image");
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo updated successfully.",
+      user: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+        profilePhotoUrl: user.profilePhotoUrl,
+      },
+    });
+  } catch (error) {
+    if (uploaded?.public_id) {
+      await deleteCloudinaryAsset(uploaded.public_id, "image");
+    }
+    console.error("Update profile photo error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update your profile photo right now.",
     });
   }
 };
