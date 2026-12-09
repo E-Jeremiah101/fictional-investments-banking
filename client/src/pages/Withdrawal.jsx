@@ -315,7 +315,7 @@ export default function Withdrawal({
     "w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 mb-15">
       {activeWithdrawal && (
         <h1 className="text-yellow-500" >
           You already have a withdrawal in progress.

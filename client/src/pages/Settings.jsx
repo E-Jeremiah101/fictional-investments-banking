@@ -322,7 +322,7 @@ function ProfilePanel({ user, account, loading, onSaved }) {
   if (loading) return <SkeletonProfile />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 mb-15">
       <ProfilePhotoSection user={user} onSaved={onSaved} />
       <IdentitySection user={user} onSaved={onSaved} />
       <AddressSection user={user} onSaved={onSaved} />

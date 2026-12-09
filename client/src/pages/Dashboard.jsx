@@ -738,7 +738,7 @@ function Dashboard() {
             </div>
 
             {account ? (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 mb-15">
                 <WalletRow
                   label="Phone number"
                   value={account?.profile?.phoneNumber}
