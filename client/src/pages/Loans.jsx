@@ -1,15 +1,13 @@
 import {
   ArrowRight,
+  ArrowUpRight,
   Building2,
   Car,
   Check,
   ChevronDown,
-  FileCheck2,
   Headphones,
   Heart,
   Home,
-  ShieldCheck,
-  SlidersHorizontal,
   Users,
   Wallet,
 } from "lucide-react";
@@ -17,13 +15,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 const APPLICATION_PATH = "/loan-application";
-// Set this to your support route (e.g. "/support") to show a contact link.
-const SUPPORT_PATH = "";
+const SUPPORT_PATH = "/support";
 
 const documents = [
   { title: "Valid identification", detail: "A current ID document" },
   { title: "Proof of income", detail: "Shows what you earn" },
-  { title: "Address verification", detail: "Confirms where you live" },
+  { title: "ATM Verification", detail: "Confirm your credit score" },
 ];
 
 const loanTypes = [
@@ -60,47 +57,6 @@ const loanTypes = [
   },
 ];
 
-const steps = [
-  {
-    title: "Choose your loan",
-    description: "Pick the financing option that matches your needs.",
-  },
-  {
-    title: "Submit your application",
-    description:
-      "Provide the required information and supporting documents for assessment.",
-  },
-  {
-    title: "Get a decision",
-    description:
-      "We assess your application and share the outcome through your account.",
-  },
-];
-
-const benefits = [
-  {
-    title: "Straightforward process",
-    description: "A clear application that makes requesting financing simple.",
-    icon: FileCheck2,
-  },
-  {
-    title: "Personalised options",
-    description: "Financing based on your needs and application details.",
-    icon: SlidersHorizontal,
-  },
-  {
-    title: "Secure applications",
-    description:
-      "Your personal information is handled with appropriate security measures.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Dedicated support",
-    description: "Get help throughout your application and review.",
-    icon: Headphones,
-  },
-];
-
 const faqs = [
   {
     question: "What documents do I need to apply?",
@@ -125,13 +81,13 @@ const faqs = [
 ];
 
 const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500";
 
-const container = "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8";
+const container = "mx-auto max-w-6xl px-5 sm:px-8";
 
 export default function Loans() {
   return (
-    <main className="min-h-screen bg-slate-50 pb-12 text-slate-600">
+    <main className="min-h-screen pb-24 text-stone-600 selection:bg-[#1e3a8a] selection:text-stone-900">
       <Hero />
       <LoanOptions />
       <Faq />
@@ -142,34 +98,44 @@ export default function Loans() {
 
 function Hero() {
   return (
-    <section aria-labelledby="loans-title" className=" text-slate-800">
-      <div
-        className={`${container} grid items-center gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:py-20`}
-      >
-        <div className="text-slate-600  sm:p-8">
-          <h1 className="font-bold text-lg text-slate-800">
-            Find the right loan for your plans
-          </h1>
+    <section
+      aria-labelledby="loans-title"
+      className={`${container} pt-16 sm:pt-24`}
+    >
+      <div className="grid items-end gap-10 lg:grid-cols-[1.4fr_1fr]">
+        <div>
 
-          <ul className="mt-5 divide-y divide-slate-100">
-            {documents.map(({ title, detail }) => (
-              <li
-                key={title}
-                className="flex items-start gap-3 py-4 first:pt-0"
-              >
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                  <Check size={14} strokeWidth={3} aria-hidden="true" />
+          <h1
+            id="loans-title"
+            className="mt-4 max-w-2xl text-4xl font-semibold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl"
+          >
+            Find the right loan
+            <span className="block text-stone-400">for your plans.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-base leading-7 text-stone-600">
+            Pick a loan, submit your application, and follow the outcome from
+            your account all in one place.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-white p-6 ">
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-stone-400">
+            What you'll need
+          </p>
+          <ul className="mt-4 space-y-4">
+            {documents.map(({ title, detail }, i) => (
+              <li key={title} className="flex gap-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check size={12} strokeWidth={3} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {title}
-                  </p>
-                  <p className="text-sm">{detail}</p>
+                  <p className="text-sm font-medium text-stone-900">{title}</p>
+                  <p className="text-sm text-stone-500">{detail}</p>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="rounded-lg bg-slate-50 p-3 text-sm leading-6">
+          <p className="mt-5 border-t border-stone-100 pt-4 text-xs text-stone-500">
             Some loans may require additional documents.
           </p>
         </div>
@@ -183,42 +149,50 @@ function LoanOptions() {
     <section
       id="loan-types"
       aria-labelledby="loan-types-title"
-      className={`${container} scroll-mt-6 py-5 sm:py-20`}
+      className={`${container} scroll-mt-6 pt-20 sm:pt-28`}
     >
-      <SectionHeading id="loan-types-title" title="Choose a loan" />
+      <div className="flex items-end justify-between gap-6">
+        <div>
+          <h2
+            id="loan-types-title"
+            className="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl"
+          >
+            Choose a loan
+          </h2>
+        </div>
+        <p className="hidden max-w-xs text-sm text-stone-500 sm:block">
+          Six ways to finance what matters next.
+        </p>
+      </div>
 
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {loanTypes.map(({ title, description, icon: Icon }) => (
           <li key={title}>
             <Link
               to={APPLICATION_PATH}
               state={{ loanType: title }}
-              className={`group flex h-full flex-col    p-6 transition hover:shadow-md ${focusRing}`}
+              className={`group relative flex h-full flex-col justify-between rounded-2xl border border-stone-200 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md ${focusRing}`}
             >
-              <h3 className="mt-5 text-lg font-bold text-slate-900">{title}</h3>
-              <p className="mt-2 flex-1 text-sm leading-6">{description}</p>
+              <div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#1e3a8a] text-white transition-colors group-hover:bg-[#1e3a8a] group-hover:text-stone-900">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 text-base font-semibold text-stone-900">
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-stone-500">
+                  {description}
+                </p>
+              </div>
+              <span className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-stone-400 transition-colors group-hover:text-amber-700">
+                Apply
+                <ArrowUpRight
+                  size={14}
+                  aria-hidden="true"
+                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </span>
             </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Benefits() {
-  return (
-    <section
-      aria-labelledby="benefits-title"
-      className={`${container} py-14 sm:py-20`}
-    >
-      <SectionHeading id="benefits-title" title="Why apply with us" />
-
-      <ul className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-        {benefits.map(({ title, description, icon: Icon }) => (
-          <li key={title} className="border-t-2 border-slate-200 pt-5">
-            <Icon size={24} aria-hidden="true" className="text-blue-700" />
-            <h3 className="mt-4 text-base font-bold text-slate-900">{title}</h3>
-            <p className="mt-2 text-sm leading-6">{description}</p>
           </li>
         ))}
       </ul>
@@ -233,44 +207,43 @@ function Faq() {
     <section
       id="faqs"
       aria-labelledby="faq-title"
-      className="border-y border-slate-200 bg-white py-14 sm:py-20"
+      className={`${container} pt-20 sm:pt-28`}
     >
-      <div
-        className={`${container} grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16`}
-      >
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
         <div>
-          <SectionHeading
+          <h2
             id="faq-title"
-            title="Common questions"
-            text="Quick answers about documents, timing and decisions."
-          />
-          <div className="mt-6 flex items-start gap-3">
-            <Headphones
-              size={22}
-              aria-hidden="true"
-              className="shrink-0 text-blue-700"
-            />
-            <div className="text-sm leading-6">
-              <p className="font-semibold text-slate-900">Still need help?</p>
-              <p>Our customer support team can assist you.</p>
-              {SUPPORT_PATH && (
+            className="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl"
+          >
+            Common questions
+          </h2>
+          <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a8a] text-white">
+                <Headphones size={16} aria-hidden="true" />
+              </span>
+              <div className="text-sm leading-6">
+                <p className="font-medium text-stone-900">Still need help?</p>
+                <p className="text-stone-500">
+                  Our customer support team can assist you.
+                </p>
                 <Link
                   to={SUPPORT_PATH}
-                  className={`mt-1 inline-block font-semibold text-blue-700 underline ${focusRing}`}
+                  className={`mt-2 inline-flex items-center gap-1 font-medium text-[#1e3a8a] hover:underline ${focusRing}`}
                 >
                   Contact support
+                  <ArrowRight size={12} aria-hidden="true" />
                 </Link>
-              )}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-slate-200 border-y border-slate-200">
+        <div className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
           {faqs.map(({ question, answer }, index) => {
             const isOpen = openIndex === index;
-
             return (
-              <div key={question}>
+              <div key={question} className="px-5 sm:px-6">
                 <h3>
                   <button
                     type="button"
@@ -278,13 +251,13 @@ function Faq() {
                     aria-expanded={isOpen}
                     aria-controls={`faq-panel-${index}`}
                     onClick={() => setOpenIndex(isOpen ? null : index)}
-                    className={`flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-slate-900 hover:text-blue-700 ${focusRing}`}
+                    className={`flex w-full items-center justify-between gap-4 py-5 text-left text-base font-medium text-stone-900 transition-colors hover:text-amber-700 ${focusRing}`}
                   >
                     {question}
                     <ChevronDown
-                      size={20}
+                      size={18}
                       aria-hidden="true"
-                      className={`shrink-0 text-blue-700 transition-transform motion-reduce:transition-none ${
+                      className={`shrink-0 text-stone-400 transition-transform motion-reduce:transition-none ${
                         isOpen ? "rotate-180" : ""
                       }`}
                     />
@@ -296,7 +269,9 @@ function Faq() {
                   aria-labelledby={`faq-button-${index}`}
                   hidden={!isOpen}
                 >
-                  <p className="max-w-2xl pb-5 text-sm leading-7">{answer}</p>
+                  <p className="pb-5 text-sm leading-7 text-stone-500">
+                    {answer}
+                  </p>
                 </div>
               </div>
             );
@@ -311,30 +286,34 @@ function ClosingCta() {
   return (
     <section
       aria-labelledby="cta-title"
-      className={`${container} pt-14 sm:pt-20`}
+      className={`${container} pt-20 sm:pt-28`}
     >
-      <div className="flex flex-col items-start justify-between gap-6 rounded-2xl p-6 sm:p-10 md:flex-row md:items-center">
-        <Link
-          to={APPLICATION_PATH}
-          className={`inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-lg bg-[#0b3b8c] px-7 text-sm font-semibold text-white transition-colors hover:bg-blue-800 md:w-auto ${focusRing}`}
-        >
-          Start an application
-        </Link>
+      <div className="overflow-hidden rounded-3xl bg-stone-900 px-6 py-12 sm:px-12 sm:py-16">
+        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-100">
+              Get started
+            </p>
+            <h2
+              id="cta-title"
+              className="mt-3 max-w-lg text-3xl font-semibold tracking-tight text-white sm:text-4xl"
+            >
+              Ready to apply?
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-6 text-stone-400">
+              It takes just a few minutes to begin. You can save and return to
+              your application anytime.
+            </p>
+          </div>
+          <Link
+            to={APPLICATION_PATH}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-slate-100 px-6 text-sm font-semibold text-black transition-colors hover:bg-slate-200 ${focusRing}`}
+          >
+            Start an application
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </section>
-  );
-}
-
-function SectionHeading({ id, title, text }) {
-  return (
-    <div>
-      <h2
-        id={id}
-        className="text-2xl font-bold tracking-tight text-[#0b2545] sm:text-3xl"
-      >
-        {title}
-      </h2>
-      {text && <p className="mt-2 text-base leading-7">{text}</p>}
-    </div>
   );
 }
