@@ -455,7 +455,7 @@ export default function ATMCardApplication() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 mb-15">
       <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-[#0b3b8c] to-[#092f70] p-6 text-white sm:p-8">
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>

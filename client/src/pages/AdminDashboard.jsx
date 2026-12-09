@@ -203,7 +203,7 @@ export default function AdminDashboard() {
               Recent deposit requests
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Latest requests awaiting administrator review.
+              Latest requests awaiting review.
             </p>
           </div>
           <Link

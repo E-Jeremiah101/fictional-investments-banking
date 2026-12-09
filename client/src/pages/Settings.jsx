@@ -377,7 +377,7 @@ function ProfilePhotoSection({ user, onSaved }) {
   };
 
   return (
-    <div>
+    <div >
       <div className="flex flex-wrap items-center gap-4 py-3">
         <UserAvatar user={user} className="h-20 w-20 text-xl" />
         <div className="flex-1">

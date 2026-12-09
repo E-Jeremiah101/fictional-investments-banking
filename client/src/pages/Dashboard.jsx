@@ -477,7 +477,7 @@ function Dashboard() {
             </section>
 
             {/* Recent transactions */}
-            <section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <section className="mt-7 mb-20 overflow-hidden rounded-2xl  bg-white ">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
                 <h3 className="text-lg text-slate-900">Recent Transactions</h3>
 
@@ -773,7 +773,7 @@ function Dashboard() {
 
 function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-5">
+    <article className="min-w-0 rounded-2xl  bg-white p-2 sm:p-5">
       <div className="mb-3 flex items-center justify-between">
         <div className="rounded-lg p-2">
           <Icon size={19} />
