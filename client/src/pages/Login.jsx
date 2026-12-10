@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  ShieldCheck,
   Lock,
   ChevronRight,
   Delete,
   LoaderCircle,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import logo from "../assets/PrimeStoneNoBg.png";
@@ -22,7 +23,6 @@ function Field({ id, label, required, hint, children }) {
         className="mb-1.5 block text-xs font-medium text-slate-700"
       >
         {label}
-        {required }
       </label>
       {children}
       {hint && (
@@ -186,28 +186,61 @@ function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [challengeToken, setChallengeToken] = useState("");
   const [pinSetupRequired, setPinSetupRequired] = useState(false);
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const errorTimerRef = useRef(null);
 
-  const submitPin = async () => {
-    if (pin.length !== 4 || submitting) return;
-    setError("");
-    setSubmitting(true);
-    try {
-      await verifyTransactionPin(challengeToken, pin);
-      navigate("/dashboard", { replace: true });
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Incorrect PIN. Please try again.",
-      );
-      setTimeout(() => setPin(""), 450);
-    } finally {
-      setSubmitting(false);
-    }
+  // const submitPin = async () => {
+  //   if (pin.length !== 4 || submitting) return;
+  //   setError("");
+  //   setSubmitting(true);
+  //   try {
+  //     await verifyTransactionPin(challengeToken, pin);
+  //     navigate("/dashboard", { replace: true });
+  //   } catch (err) {
+  //     setError(
+  //       err.response?.data?.message || "Incorrect PIN. Please try again.",
+  //     );
+  //     // Clear the PIN immediately so the user can re-enter a fresh attempt.
+  //     setPin("");
+  //   } finally {
+  //     setSubmitting(false);
+  //   }
+  // };
+const submitPin = async () => {
+  if (pin.length !== 4 || submitting) return;
+  setError("");
+  setSubmitting(true);
+
+  if (errorTimerRef.current) {
+    clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = null;
+  }
+
+  try {
+    await verifyTransactionPin(challengeToken, pin);
+    navigate("/dashboard", { replace: true });
+  } catch (err) {
+    setError(err.response?.data?.message || "Incorrect PIN. Please try again.");
+    setPin("");
+    errorTimerRef.current = window.setTimeout(() => {
+      setError("");
+      errorTimerRef.current = null;
+    }, 2000);
+  } finally {
+    setSubmitting(false);
+  }
+};
+useEffect(() => {
+  return () => {
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
   };
+}, []);
+
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -237,12 +270,15 @@ function Login() {
   };
 
   const returnToCredentials = () => {
+    if (errorTimerRef.current) {
+      clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = null;
+    }
     setChallengeToken("");
     setPinSetupRequired(false);
     setPin("");
     setError("");
   };
-
   return (
     <div className="min-h-screen bg-white">
       <div className="grid min-h-screen lg:grid-cols-2">
@@ -288,7 +324,6 @@ function Login() {
 
           {/* Mobile hero — compact banner */}
           <div className="relative flex flex-col justify-between px-5 pt-6 pb-3 text-white lg:hidden">
-            {/* py-6 to pt6 and added pb-3 */}
             <Link
               to="/"
               className="flex items-center gap-3"
@@ -332,7 +367,7 @@ function Login() {
                   subtitle={
                     pinSetupRequired
                       ? "You'll use this PIN to authorize transfers and confirm sensitive actions."
-                      : "Enter the transaction PIN you set when opening your account."
+                      : ""
                   }
                   pin={pin}
                   setPin={setPin}
@@ -366,18 +401,6 @@ function Login() {
                       />
                     </Field>
 
-                    {/* <Field id="password" label="Password" required>
-                      <input
-                        id="password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        className={inputClassName}
-                        placeholder="Enter your password"
-                      />
-                    </Field> */}
                     <div className="min-w-0">
                       <div className="mb-1.5 flex items-center justify-between">
                         <label
@@ -393,16 +416,32 @@ function Login() {
                           Forgot password?
                         </Link>
                       </div>
-                      <input
-                        id="password"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        className={inputClassName}
-                        placeholder="Enter your password"
-                      />
+                      <div className="relative">
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          required
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          className={`${inputClassName} pr-10`}
+                          placeholder="Enter your password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-slate-700"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={16} />
+                          ) : (
+                            <Eye size={16} />
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     {error && (

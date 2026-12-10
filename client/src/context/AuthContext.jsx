@@ -40,13 +40,13 @@ export function AuthProvider({ children }) {
       challengeToken,
       pin,
     });
-    setUser(response.data.user);
+    await refreshUser();
     return response.data;
   };
 
   const register = async (formData) => {
     const response = await api.post("/auth/register", formData);
-    setUser(response.data.user);
+    await refreshUser();
     return response.data;
   };
 
@@ -61,7 +61,13 @@ export function AuthProvider({ children }) {
   };
 
   const updateUser = useCallback((patch) => {
-    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+    setUser((prev) => {
+      if (!prev) return prev;
+      const cleaned = Object.fromEntries(
+        Object.entries(patch || {}).filter(([, value]) => value !== undefined),
+      );
+      return { ...prev, ...cleaned };
+    });
   }, []);
 
   const value = {
@@ -72,7 +78,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     refreshUser,
-    updateUser, 
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

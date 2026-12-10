@@ -169,7 +169,13 @@ const SECTIONS = [
 /* ---------- main ---------- */
 
 export default function Settings() {
-  const { user, updateUser, logout } = useAuth();
+  const {
+    user,
+    updateUser,
+    logout,
+    refreshUser,
+    loading: userLoading,
+  } = useAuth();
   const navigate = useNavigate();
 
   const [active, setActive] = useState("profile");
@@ -212,7 +218,8 @@ export default function Settings() {
   };
 
   const handleSaved = async (updated) => {
-    updateUser?.(updated);
+    if (updated) updateUser?.(updated);
+    await refreshUser?.();
     await reloadAccount();
   };
 
@@ -248,7 +255,7 @@ export default function Settings() {
             <ProfilePanel
               user={user}
               account={account}
-              loading={loadingAccount}
+              loading={loadingAccount || userLoading}
               onSaved={handleSaved}
             />
           )}

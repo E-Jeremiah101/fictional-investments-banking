@@ -484,7 +484,7 @@ function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setActivePage("history")}
-                  className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98]"
                 >
                   View all
                   <ChevronRight size={14} />
@@ -588,7 +588,6 @@ function Dashboard() {
         </section>
       )}
 
-     
       {activePage === "wallet" && (
         <section className="space-y-4">
           {/* Balance hero */}
@@ -635,7 +634,7 @@ function Dashboard() {
                 )}
               </div>
             </div>
-          </div>   
+          </div>
 
           {/* Account details */}
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
