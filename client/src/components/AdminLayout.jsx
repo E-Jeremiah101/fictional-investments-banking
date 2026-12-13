@@ -35,9 +35,9 @@ const mainNav = [
 ];
 
 const adminNav = [
-  { label: "Investments", to: "/admin/investments", icon: TrendingUp },
+  { label: "Active Investors", to: "/admin/investments", icon: TrendingUp },
   {
-    label: "Investment Withdrawal Reviews",
+    label: "Investment Withdrawals",
     to: "/admin/investment-withdrawals",
     icon: Wallet,
   },
@@ -131,7 +131,7 @@ export default function AdminLayout({
     if (path === "/admin/tax-pins") return "Tax PIN generation";
     if (path === "/admin/users") return "User management";
     if (path === "/admin/loans") return "Loan applications";
-    if (path === "/admin/investments") return "Investment management";
+    if (path === "/admin/investments") return "Manage Investors";
     if (path === "/admin/investment-withdrawals")
       return "Investment withdrawal reviews";
     if (path === "/admin/payment-instructions") return "Payment instructions";
