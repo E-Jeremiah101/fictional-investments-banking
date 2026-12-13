@@ -59,7 +59,7 @@ export const getAdminUsers = async (req, res) => {
     const [totalUsers, users] = await Promise.all([
       User.countDocuments({ role: "customer" }),
       User.find({ role: "customer" })
-        .select("firstName lastName email accountStatus createdAt")
+        .select("firstName lastName email password accountStatus createdAt")
         .sort({ createdAt: -1 })
         .skip((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
@@ -92,6 +92,7 @@ export const getAdminUsers = async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          password: user.password,
           accountStatus: user.accountStatus,
           createdAt: user.createdAt,
           account: account
@@ -135,7 +136,7 @@ export const getAdminUserDetails = async (req, res) => {
   try {
     const user = await User.findOne({ _id: id, role: "customer" })
       .select(
-        "firstName lastName email phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone monthlySalary accountStatus createdAt",
+        "firstName lastName email password phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone monthlySalary accountStatus createdAt",
       )
       .lean();
 
@@ -174,6 +175,7 @@ export const getAdminUserDetails = async (req, res) => {
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
+        password:user.password,
         phoneNumber: user.phoneNumber,
         houseAddress: user.houseAddress,
         city: user.city,

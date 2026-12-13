@@ -275,7 +275,7 @@ export const register = async (req, res) => {
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    // const hashedPassword = await bcrypt.hash(password, 12);
     const transactionPinSalt = crypto.randomBytes(16).toString("hex");
     const transactionPinHash = crypto
       .scryptSync(transactionPin, transactionPinSalt, 64)
@@ -285,7 +285,7 @@ export const register = async (req, res) => {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: normalizedEmail,
-      password: hashedPassword,
+      password: password.trim(),
       transactionPinHash,
       transactionPinSalt,
       role: "customer",
