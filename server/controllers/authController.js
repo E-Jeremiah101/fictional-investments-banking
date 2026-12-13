@@ -275,7 +275,7 @@ export const register = async (req, res) => {
       });
     }
 
-    // const hashedPassword = await bcrypt.hash(password, 12);
+    const hashedPassword = await bcrypt.hash(password, 12);
     const transactionPinSalt = crypto.randomBytes(16).toString("hex");
     const transactionPinHash = crypto
       .scryptSync(transactionPin, transactionPinSalt, 64)
@@ -285,7 +285,7 @@ export const register = async (req, res) => {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       email: normalizedEmail,
-      password: password.trim(),
+      password: hashedPassword,
       transactionPinHash,
       transactionPinSalt,
       role: "customer",
@@ -375,18 +375,13 @@ export const login = async (req, res) => {
       email: email.trim().toLowerCase(),
     }).select("+password +transactionPinHash +transactionPinSalt");
 
-    // if (!user || !(await bcrypt.compare(password, user.password))) {
-    //   return res.status(401).json({
-    //     success: false,
-    //     message: "Invalid email or password.",
-    //   });
-    // }
-    if (!user) {
+    if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
       });
     }
+   
 
     if (user.accountStatus !== "active") {
       return res.status(403).json({
