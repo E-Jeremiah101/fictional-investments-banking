@@ -55,17 +55,37 @@ const formatDate = (date) => {
   });
 };
 
+// const formatTime = (date) => {
+//   if (!date) return "";
+//   const d = new Date(date);
+//   if (Number.isNaN(d.getTime())) return "";
+//   return d.toLocaleTimeString("en-US", {
+//     hour: "numeric",
+//     minute: "2-digit",
+//     hour12: true,
+//   });
+// };
 const formatTime = (date) => {
   if (!date) return "";
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("en-US", {
+
+  const day = d.getDate();
+  const ordinal = (n) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+
+  const month = d.toLocaleString("en-US", { month: "short" });
+  const time = d.toLocaleString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
   });
-};
 
+  return `${month} ${ordinal(day)}, ${time}`;
+};
 const INCOMING_TYPES = [
   "deposit",
   "adjustment_credit",
@@ -865,17 +885,14 @@ function TransactionList({
               <span
                 key={`${part}-${index}`}
                 className="flex items-center gap-1.5"
-              >
-                {index > 0 && <span>·</span>}
-                <span className="truncate">{part}</span>
-              </span>
+              ></span>
             ))}
-            <span>·</span>
-            <span className={`flex items-center gap-1 ${status.color}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-              {status.label}
-            </span>
-            <span>·</span>
+            {/* <TransactionReceipt
+              transaction={tx}
+              account={account}
+              customer={customer}
+            /> */}
+            
             <span>{formatTime(getTransactionDate(tx))}</span>
           </div>
         </div>
@@ -884,17 +901,16 @@ function TransactionList({
         <div className="flex flex-col items-end gap-1">
           <span
             className={`whitespace-nowrap text-sm font-bold ${
-              isIncoming ? "text-emerald-600" : "text-slate-800"
+              isIncoming ? "text-emerald-600 " : "text-slate-800"
             }`}
           >
             {isIncoming ? "+" : "−"}
             {formatMoney(amount, tx.currency || currency)}
           </span>
-          <TransactionReceipt
-            transaction={tx}
-            account={account}
-            customer={customer}
-          />
+          <span className={`flex items-center gap-1  ${status.color}`}>
+            <span />
+            {status.label}
+          </span>
         </div>
       </div>
     );

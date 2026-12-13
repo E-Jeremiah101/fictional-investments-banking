@@ -1,9 +1,8 @@
 import mongoose from "mongoose";
 import Account from "../models/Account.js";
-import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
+import EarningsAdjustmentLog from "../models/EarningsAdjustmentLog.js";
 import ensureInvestmentEarningsExcludedFromBalance from "../utils/ensureInvestmentEarningsExcludedFromBalance.js";
-import { validateAdjustmentReceiptDetails } from "../utils/adjustmentCounterparty.js";
 
 const MAX_ADJUSTMENT_CENTS = 100_000_000;
 
@@ -110,7 +109,7 @@ export const updateInvestorTier = async (req, res) => {
 
 export const adjustInvestorEarnings = async (req, res) => {
   const { id } = req.params;
-  const { direction, amount } = req.body;
+  const { direction, amount } = req.body || {};
 
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({
@@ -125,16 +124,7 @@ export const adjustInvestorEarnings = async (req, res) => {
     });
   }
 
-  const receiptDetails = validateAdjustmentReceiptDetails(
-    req.body,
-    direction === "increase" ? "credit" : "debit",
-  );
-  if (receiptDetails.error) {
-    return res.status(400).json({
-      success: false,
-      message: receiptDetails.error,
-    });
-  }
+  // NOTE: receipt details are no longer required for admin earnings adjustments.
 
   const numericAmount = Number(amount);
   const amountCents = Math.round(numericAmount * 100);
@@ -178,12 +168,15 @@ export const adjustInvestorEarnings = async (req, res) => {
         throw error;
       }
 
-      const currentAccount =
-        await ensureInvestmentEarningsExcludedFromBalance(account, session);
+      const currentAccount = await ensureInvestmentEarningsExcludedFromBalance(
+        account,
+        session,
+      );
       const currentEarningsCents = currentAccount.earningsCents || 0;
       const availableEarningsCents =
         currentEarningsCents -
         (currentAccount.reservedInvestmentWithdrawalCents || 0);
+
       if (direction === "decrease" && amountCents > availableEarningsCents) {
         const error = new Error(
           "Decrease cannot exceed unreserved investment earnings.",
@@ -191,27 +184,25 @@ export const adjustInvestorEarnings = async (req, res) => {
         error.statusCode = 400;
         throw error;
       }
+
       const earningsChange =
         direction === "increase" ? amountCents : -amountCents;
-      currentAccount.earningsCents = currentEarningsCents + earningsChange;
+      const newEarningsCents = currentEarningsCents + earningsChange;
+      currentAccount.earningsCents = newEarningsCents;
       await currentAccount.save({ session });
 
-      const [transaction] = await Transaction.create(
+      await EarningsAdjustmentLog.create(
         [
           {
-            account: currentAccount._id,
             user: user._id,
-            type:
-              direction === "increase"
-                ? "investment_earnings_credit"
-                : "investment_earnings_debit",
-            ...receiptDetails.details,
+            account: currentAccount._id,
+            direction,
             amountCents,
             currency: currentAccount.currency,
-            status: "successful",
-            source: "admin_adjustment",
-            reviewedBy: req.user._id,
-            reviewedAt: new Date(),
+            earningsBeforeCents: currentEarningsCents,
+            earningsAfterCents: newEarningsCents,
+            adjustedBy: req.user._id,
+            adjustedAt: new Date(),
             isTest: true,
           },
         ],
@@ -219,24 +210,16 @@ export const adjustInvestorEarnings = async (req, res) => {
       );
 
       result = {
-        earningsCents: currentAccount.earningsCents,
-        earnings: currentAccount.earningsCents / 100,
+        earningsCents: newEarningsCents,
+        earnings: newEarningsCents / 100,
         balanceCents: currentAccount.balanceCents,
         balance: currentAccount.balanceCents / 100,
-        transaction: {
-          id: transaction._id,
-          type: transaction.type,
-          amountCents: transaction.amountCents,
-          amount: transaction.amountCents / 100,
-          description: transaction.description,
-          createdAt: transaction.createdAt,
-        },
       };
     });
 
     return res.status(200).json({
       success: true,
-      message: `Investment earnings ${direction}d. Account balance was not changed.`,
+      message: `Investment earnings ${direction}d.`,
       result,
     });
   } catch (error) {
