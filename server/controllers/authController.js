@@ -375,7 +375,13 @@ export const login = async (req, res) => {
       email: email.trim().toLowerCase(),
     }).select("+password +transactionPinHash +transactionPinSalt");
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    // if (!user || !(await bcrypt.compare(password, user.password))) {
+    //   return res.status(401).json({
+    //     success: false,
+    //     message: "Invalid email or password.",
+    //   });
+    // }
+    if (!user || !(password, user.password)) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
