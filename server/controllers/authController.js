@@ -381,7 +381,7 @@ export const login = async (req, res) => {
     //     message: "Invalid email or password.",
     //   });
     // }
-    if (!user || !(password, user.password)) {
+    if (!user) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
