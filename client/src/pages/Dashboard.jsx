@@ -54,17 +54,6 @@ const formatDate = (date) => {
     month: "short",
   });
 };
-
-// const formatTime = (date) => {
-//   if (!date) return "";
-//   const d = new Date(date);
-//   if (Number.isNaN(d.getTime())) return "";
-//   return d.toLocaleTimeString("en-US", {
-//     hour: "numeric",
-//     minute: "2-digit",
-//     hour12: true,
-//   });
-// };
 const formatTime = (date) => {
   if (!date) return "";
   const d = new Date(date);
@@ -127,37 +116,6 @@ const getTransactionName = (transaction) => {
     transaction.description ||
     (type === "withdrawal" ? "Withdrawal" : "Transaction")
   );
-};
-
-
-const getTransactionSubtitle = (transaction) => {
-  const type = String(transaction.type || "").toLowerCase();
-  const isIncoming = INCOMING_TYPES.includes(type);
-
-  const parts = [];
-
-  // Counterparty bank / wallet (the name is already shown above)
-  if (isIncoming) {
-    if (transaction.senderBankName) parts.push(transaction.senderBankName);
-    else if (transaction.senderWalletName)
-      parts.push(transaction.senderWalletName);
-  } else {
-    if (transaction.recipientBankName)
-      parts.push(transaction.recipientBankName);
-    else if (transaction.recipientWalletName)
-      parts.push(transaction.recipientWalletName);
-  }
-
-  // Human-friendly type label
-  if (type === "deposit") parts.push("Deposit");
-  else if (type === "withdrawal") parts.push("Transfer");
-  else if (type === "adjustment_credit") parts.push("Credit");
-  else if (type === "adjustment_debit") parts.push("Debit");
-  else if (type === "investment_earnings_credit") parts.push("Earnings");
-  else if (type === "investment_earnings_debit") parts.push("Deduction");
-  else if (transaction.type) parts.push(transaction.type);
-
-  return parts.filter(Boolean);
 };
 
 const getStatusMeta = (rawStatus) => {
@@ -814,7 +772,6 @@ function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
   );
 }
 
-
 function TransactionList({
   transactions,
   error,
@@ -824,6 +781,8 @@ function TransactionList({
   customer,
   showGroupHeaders = true,
 }) {
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
+
   if (error) {
     return <p className="p-6 text-sm text-rose-600">{error}</p>;
   }
@@ -852,19 +811,20 @@ function TransactionList({
     const amount = getTransactionAmount(tx);
     const status = getStatusMeta(tx.status);
     const name = getTransactionName(tx);
-    const subtitleParts = getTransactionSubtitle(tx);
 
     return (
-      <div
+      <button
         key={tx.id}
-        className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5 last:border-b-0 hover:bg-slate-50/60"
+        type="button"
+        onClick={() => setSelectedTransaction(tx)}
+        className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left last:border-b-0 hover:bg-slate-50/60 focus:outline-none focus-visible:bg-slate-100 active:bg-slate-100"
       >
         {/* Direction icon */}
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
             isIncoming
               ? "bg-emerald-50 text-emerald-600"
-              : "bg-slate-100 text-slate-600"
+              : "bg-emerald-50 text-emerald-600"
           }`}
         >
           {isIncoming ? (
@@ -879,61 +839,45 @@ function TransactionList({
           <p className="truncate text-sm font-semibold text-slate-800">
             {name}
           </p>
-
-          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-            {subtitleParts.map((part, index) => (
-              <span
-                key={`${part}-${index}`}
-                className="flex items-center gap-1.5"
-              ></span>
-            ))}
-            {/* <TransactionReceipt
-              transaction={tx}
-              account={account}
-              customer={customer}
-            /> */}
-            
-            <span>{formatTime(getTransactionDate(tx))}</span>
+          <div className="mt-0.5 flex flex-wrap items-center text-[11px] text-slate-500">
+            <span className="text-[0.75rem]">
+              {formatTime(getTransactionDate(tx))}
+            </span>
           </div>
         </div>
 
-        {/* Amount + receipt */}
+        {/* Amount + status */}
         <div className="flex flex-col items-end gap-1">
           <span
-            className={`whitespace-nowrap text-sm font-bold ${
-              isIncoming ? "text-emerald-600 " : "text-slate-800"
+            className={`whitespace-nowrap text-[0.85rem] font-bold ${
+              isIncoming ? "text-emerald-600" : "text-slate-800"
             }`}
           >
             {isIncoming ? "+" : "−"}
             {formatMoney(amount, tx.currency || currency)}
           </span>
-          <span className={`flex items-center gap-1  ${status.color}`}>
+          <span
+            className={`flex items-center gap-1 text-[0.85rem] ${status.color}`}
+          >
             <span />
             {status.label}
           </span>
         </div>
-      </div>
+      </button>
     );
   };
 
-  if (!showGroupHeaders) {
-    return (
-      <div className="overflow-hidden rounded-2xl bg-white">
-        {transactions.map(renderRow)}
-      </div>
-    );
-  }
-
-  const grouped = groupByDate(transactions);
-
-  return (
+  const list = !showGroupHeaders ? (
+    <div className="overflow-hidden rounded-2xl bg-white">
+      {transactions.map(renderRow)}
+    </div>
+  ) : (
     <div className="space-y-4">
-      {Object.entries(grouped).map(([label, items]) => (
+      {Object.entries(groupByDate(transactions)).map(([label, items]) => (
         <div key={label} className="space-y-2">
           <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             {label}
           </p>
-
           <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
             {items.map(renderRow)}
           </div>
@@ -941,8 +885,19 @@ function TransactionList({
       ))}
     </div>
   );
-}
 
+  return (
+    <>
+      {list}
+      <TransactionReceipt
+        transaction={selectedTransaction}
+        account={account}
+        customer={customer}
+        onClose={() => setSelectedTransaction(null)}
+      />
+    </>
+  );
+}
 function DashboardActionCard({ title, icon: Icon, iconColor, onClick }) {
   return (
     <button
