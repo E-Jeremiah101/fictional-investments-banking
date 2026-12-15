@@ -124,7 +124,6 @@ export const adjustInvestorEarnings = async (req, res) => {
     });
   }
 
-  // NOTE: receipt details are no longer required for admin earnings adjustments.
 
   const numericAmount = Number(amount);
   const amountCents = Math.round(numericAmount * 100);
@@ -147,14 +146,14 @@ export const adjustInvestorEarnings = async (req, res) => {
     await session.withTransaction(async () => {
       const user = await User.findOne({
         _id: id,
-        role: "customer",
+        role: { $in: ["customer", "admin"]}, 
         accountStatus: "active",
       }).session(session);
       if (!user) {
         const error = new Error("Active customer not found.");
         error.statusCode = 404;
         throw error;
-      }
+      } 
 
       const account = await Account.findOne({
         user: user._id,

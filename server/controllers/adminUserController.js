@@ -57,8 +57,8 @@ export const getAdminUsers = async (req, res) => {
     const requestedPage = Number.parseInt(req.query.page, 10) || 1;
     const page = Math.max(1, requestedPage);
     const [totalUsers, users] = await Promise.all([
-      User.countDocuments({ role: "customer" }),
-      User.find({ role: "customer" })
+      User.countDocuments({ role: { $in: ["customer", "admin"] } }),
+      User.find({ role: { $in: ["customer", "admin"] } })
         .select("firstName lastName email password accountStatus createdAt")
         .sort({ createdAt: -1 })
         .skip((page - 1) * PAGE_SIZE)
@@ -134,7 +134,10 @@ export const getAdminUserDetails = async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ _id: id, role: "customer" })
+    const user = await User.findOne({
+      _id: id,
+      role: { $in: ["customer", "admin"] },
+    })
       .select(
         "firstName lastName email password phoneNumber houseAddress city state zipCode country nextOfKinName nextOfKinRelationship nextOfKinPhone monthlySalary accountStatus createdAt",
       )
@@ -288,7 +291,7 @@ export const adjustAdminUserBalance = async (req, res) => {
     await session.withTransaction(async () => {
       const user = await User.findOne({
         _id: id,
-        role: "customer",
+         role:{$in: ["customer", "admin"]},
         accountStatus: "active",
       }).session(session);
 

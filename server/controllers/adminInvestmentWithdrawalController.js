@@ -169,7 +169,7 @@ export const reviewSimulatedInvestmentFee = async (req, res) => {
       }).session(session);
 
       if (!withdrawal) {
-        const error = new Error("This simulated fee is not awaiting review.");
+        const error = new Error("This fee is not awaiting review.");
         error.statusCode = 409;
         throw error;
       }
@@ -211,7 +211,7 @@ export const reviewSimulatedInvestmentFee = async (req, res) => {
         );
         if (!account) {
           const error = new Error(
-            "The reserved demo investment amount could not be released.",
+            "The reserved investment amount could not be released.",
           );
           error.statusCode = 409;
           throw error;
@@ -229,7 +229,7 @@ export const reviewSimulatedInvestmentFee = async (req, res) => {
         }).session(session);
 
         if (!transaction) {
-          const error = new Error("The pending demo withdrawal transaction was not found.");
+          const error = new Error("The pending withdrawal transaction was not found.");
           error.statusCode = 409;
           throw error;
         }
@@ -259,7 +259,7 @@ export const reviewSimulatedInvestmentFee = async (req, res) => {
     console.error("Review simulated investment fee error:", error);
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || "Unable to review the simulated fee.",
+      message: error.message || "Unable to review the fee.",
     });
   } finally {
     await session.endSession();
