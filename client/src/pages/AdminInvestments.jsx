@@ -5,6 +5,7 @@ import {
   getAdminInvestors,
   updateInvestorTier,
 } from "../services/investmentService.js";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -20,12 +21,14 @@ export default function AdminInvestments() {
   const [direction, setDirection] = useState("increase");
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [tier, setTier] = useState("gold");
   const [updatingTier, setUpdatingTier] = useState(false);
 
   const loadInvestors = useCallback(async () => {
+    setLoading(true);
     try {
       const users = await getAdminInvestors();
       setInvestors(users);
@@ -38,11 +41,14 @@ export default function AdminInvestments() {
       setError(
         err.response?.data?.message || "Unable to load active investors.",
       );
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     getAdminInvestors()
       .then((users) => {
         if (!active) return;
@@ -55,6 +61,9 @@ export default function AdminInvestments() {
             err.response?.data?.message || "Unable to load active investors.",
           );
         }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -159,7 +168,12 @@ export default function AdminInvestments() {
           <h2 className="font-bold text-slate-900">Active investors</h2>
         </div>
 
-        {investors.length === 0 ? (
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 p-10">
+            <DualSpinner size={36} thickness={3} label="Loading investors" />
+            <p className="text-sm text-slate-500">Loading investors…</p>
+          </div>
+        ) : investors.length === 0 ? (
           <p className="p-6 text-sm text-slate-500">
             No active trading accounts yet. Approving a customer's activation
             deposit adds them here.
@@ -284,7 +298,20 @@ export default function AdminInvestments() {
                 disabled={updatingTier}
                 className="w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60"
               >
-                {updatingTier ? "Updating…" : "Update account tier"}
+                {updatingTier ? (
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <DualSpinner
+                      size={16}
+                      thickness={2}
+                      color="#1e40af"
+                      secondaryColor="#93c5fd"
+                      label="Updating tier"
+                    />
+                    Updating…
+                  </span>
+                ) : (
+                  "Update account tier"
+                )}
               </button>
             </form>
 
@@ -319,7 +346,20 @@ export default function AdminInvestments() {
                 disabled={submitting}
                 className="w-full rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
               >
-                {submitting ? "Saving…" : "Save earnings adjustment"}
+                {submitting ? (
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <DualSpinner
+                      size={16}
+                      thickness={2}
+                      color="#ffffff"
+                      secondaryColor="rgba(255,255,255,0.45)"
+                      label="Saving adjustment"
+                    />
+                    Saving…
+                  </span>
+                ) : (
+                  "Save earnings adjustment"
+                )}
               </button>
             </form>
           </div>

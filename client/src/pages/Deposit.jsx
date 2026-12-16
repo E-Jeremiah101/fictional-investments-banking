@@ -24,6 +24,7 @@ import {
 } from "../services/depositService";
 import { getMyAccount } from "../services/accountService";
 import { getPaymentInstructions } from "../services/paymentInstructionsService.js";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount, currency = "USD") =>
   new Intl.NumberFormat("en-US", {
@@ -120,45 +121,49 @@ export default function Deposit() {
 
   useEffect(() => {
     let active = true;
-    getMyDepositRequests()
-      .then((response) => {
-        if (active) setRequests(response.deposits ?? []);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-              "Unable to load your deposit requests.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
 
     (async () => {
-      try {
-        const a = await getMyAccount();
-        if (active) setAccount(a || null);
-      } catch (err) {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-              "Unable to load your account information.",
-          );
-        }
-      }
-      try {
-        const instructions = await getPaymentInstructions();
-        if (active) setPaymentInstructions(instructions);
-      } catch (err) {
-        if (active) {
-          setError(
-            err.response?.data?.message ||
-              "Unable to load payment instructions.",
-          );
-        }
-      }
+      const tasks = [
+        getMyDepositRequests()
+          .then((response) => {
+            if (active) setRequests(response.deposits ?? []);
+          })
+          .catch((err) => {
+            if (active) {
+              setError(
+                err.response?.data?.message ||
+                  "Unable to load your deposit requests.",
+              );
+            }
+          }),
+        getMyAccount()
+          .then((a) => {
+            if (active) setAccount(a || null);
+          })
+          .catch((err) => {
+            if (active) {
+              setError(
+                err.response?.data?.message ||
+                  "Unable to load your account information.",
+              );
+            }
+          }),
+        getPaymentInstructions()
+          .then((instructions) => {
+            if (active) setPaymentInstructions(instructions);
+          })
+          .catch((err) => {
+            if (active) {
+              setError(
+                err.response?.data?.message ||
+                  "Unable to load payment instructions.",
+              );
+            }
+          }),
+      ];
+
+      await Promise.all(tasks);
+      if (active) setLoading(false);
     })();
 
     return () => {
@@ -282,6 +287,16 @@ export default function Deposit() {
 
   const inputClass =
     "w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
+
+  // While the initial data is loading: only the spinner. Nothing else mounts.
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+        <DualSpinner size={40} thickness={3} label="Loading deposit page" />
+        <p className="text-sm text-slate-500">Loading your deposit page…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -575,7 +590,16 @@ export default function Deposit() {
                     className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? (
-                      "Submitting…"
+                      <>
+                        <DualSpinner
+                          size={14}
+                          thickness={2}
+                          color="#ffffff"
+                          secondaryColor="rgba(255,255,255,0.45)"
+                          label="Submitting deposit"
+                        />
+                        Submitting…
+                      </>
                     ) : (
                       "Submit deposit"
                     )}
@@ -660,7 +684,7 @@ export default function Deposit() {
           </h2>
         </div>
 
-        {loading ? null : requests.length === 0 ? (
+        {requests.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
               <Receipt size={22} />

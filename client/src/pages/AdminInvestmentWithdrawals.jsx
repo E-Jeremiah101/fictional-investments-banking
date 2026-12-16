@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, FileText, CheckCircle2 } from "lucide-react";
+import { FileText, CheckCircle2 } from "lucide-react";
 import {
   getAdminInvestmentWithdrawals,
   reviewAdminInvestmentFee,
 } from "../services/investmentService.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import PaymentReceipt from "../components/PaymentReceipt.jsx";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -87,8 +88,6 @@ export default function AdminInvestmentWithdrawals() {
 
   return (
     <div className="space-y-6">
-   
-
       {/* Feedback */}
       {error && (
         <div
@@ -301,8 +300,23 @@ function WithdrawalDetail({ withdrawal, busy, onApprove, onReject }) {
             onClick={() => onApprove(stage)}
             className="inline-flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <CheckCircle2 size={14} aria-hidden="true" />
-            Accept payment
+            {busy ? (
+              <>
+                <DualSpinner
+                  size={14}
+                  thickness={2}
+                  color="#ffffff"
+                  secondaryColor="rgba(255,255,255,0.45)"
+                  label="Processing fee review"
+                />
+                Processing…
+              </>
+            ) : (
+              <>
+                <CheckCircle2 size={14} aria-hidden="true" />
+                Accept payment
+              </>
+            )}
           </button>
         </div>
       )}
@@ -312,21 +326,34 @@ function WithdrawalDetail({ withdrawal, busy, onApprove, onReject }) {
 
 function LoadingState() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <div className="space-y-3 border-y border-slate-200">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="animate-pulse space-y-2 border-b border-slate-200 py-3"
-          >
-            <div className="h-3 w-32 rounded bg-slate-100" />
-            <div className="h-2.5 w-44 rounded bg-slate-100" />
-          </div>
-        ))}
+    <div className="space-y-6">
+      {/* Centered spinner above the skeleton */}
+      <div className="flex flex-col items-center justify-center gap-3 py-6">
+        <DualSpinner
+          size={36}
+          thickness={3}
+          label="Loading investment withdrawals"
+        />
+        <p className="text-sm text-slate-500">Loading requests…</p>
       </div>
-      <div className="animate-pulse border border-slate-200 bg-white">
-        <div className="h-20 border-b border-slate-200" />
-        <div className="h-40" />
+
+      {/* Skeleton grid keeps the layout stable while data loads */}
+      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="space-y-3 border-y border-slate-200">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="animate-pulse space-y-2 border-b border-slate-200 py-3"
+            >
+              <div className="h-3 w-32 rounded bg-slate-100" />
+              <div className="h-2.5 w-44 rounded bg-slate-100" />
+            </div>
+          ))}
+        </div>
+        <div className="animate-pulse border border-slate-200 bg-white">
+          <div className="h-20 border-b border-slate-200" />
+          <div className="h-40" />
+        </div>
       </div>
     </div>
   );

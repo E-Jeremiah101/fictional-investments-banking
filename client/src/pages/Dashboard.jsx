@@ -16,7 +16,7 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  User
+  User,
 } from "lucide-react";
 
 import { useState, useEffect, useMemo } from "react";
@@ -24,6 +24,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { getMyAccount, getMyTransactions } from "../services/accountService";
 import { useAuth } from "../context/AuthContext";
 import TransactionReceipt from "../components/TransactionReceipt";
+import DualSpinner from "../components/DualSpinner";
 
 /* -------------------- Helpers -------------------- */
 
@@ -45,15 +46,6 @@ const getTransactionAmount = (transaction) => {
 const getTransactionDate = (transaction) =>
   transaction.transactionDate || transaction.createdAt;
 
-const formatDate = (date) => {
-  if (!date) return "—";
-  const parsedDate = new Date(date);
-  if (Number.isNaN(parsedDate.getTime())) return "—";
-  return parsedDate.toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "short",
-  });
-};
 const formatTime = (date) => {
   if (!date) return "";
   const d = new Date(date);
@@ -75,6 +67,7 @@ const formatTime = (date) => {
 
   return `${month} ${ordinal(day)}, ${time}`;
 };
+
 const INCOMING_TYPES = [
   "deposit",
   "adjustment_credit",
@@ -93,7 +86,6 @@ function getTransactionDirection(transaction) {
   if (OUTGOING_TYPES.includes(type)) return "out";
   return null;
 }
-
 
 const getTransactionName = (transaction) => {
   const type = String(transaction.type || "").toLowerCase();
@@ -149,7 +141,6 @@ const getStatusMeta = (rawStatus) => {
   };
 };
 
-
 const groupByDate = (transactions) => {
   const groups = {};
   const today = new Date();
@@ -184,8 +175,6 @@ const groupByDate = (transactions) => {
   return groups;
 };
 
-
-
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -208,15 +197,18 @@ function Dashboard() {
 
   const [account, setAccount] = useState(null);
   const [transactions, setTransactions] = useState([]);
+  const [accountLoading, setAccountLoading] = useState(true);
+  const [transactionsLoading, setTransactionsLoading] = useState(true);
   const [accountError, setAccountError] = useState("");
   const [transactionError, setTransactionError] = useState("");
   const [showBalance, setShowBalance] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filter, setFilter] = useState("all"); // "all" | "in" | "out"
+  const [filter, setFilter] = useState("all");
 
   const currency = account?.currency || "USD";
 
   const loadAccount = async () => {
+    setAccountLoading(true);
     try {
       setAccountError("");
       const accountData = await getMyAccount();
@@ -226,10 +218,13 @@ function Dashboard() {
         error.response?.data?.message ||
           "Unable to load your account information.",
       );
+    } finally {
+      setAccountLoading(false);
     }
   };
 
   const loadTransactions = async () => {
+    setTransactionsLoading(true);
     try {
       setTransactionError("");
       const transactionData = await getMyTransactions();
@@ -238,6 +233,8 @@ function Dashboard() {
       setTransactionError(
         error.response?.data?.message || "Unable to load your transactions.",
       );
+    } finally {
+      setTransactionsLoading(false);
     }
   };
 
@@ -285,7 +282,6 @@ function Dashboard() {
     return summary;
   }, [transactions]);
 
-  // Search now also matches senderName / recipientName
   const filteredTransactions = useMemo(() => {
     const search = searchTerm.trim().toLowerCase();
     if (!search) return transactions;
@@ -307,7 +303,6 @@ function Dashboard() {
     );
   }, [transactions, searchTerm]);
 
-  // All / In / Out filter on top of search
   const visibleTransactions = useMemo(() => {
     if (filter === "all") return filteredTransactions;
     return filteredTransactions.filter((tx) => {
@@ -386,12 +381,19 @@ function Dashboard() {
                 </button>
               </div>
 
-              <h3 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">
-                {accountError || !account
-                  ? ""
-                  : showBalance
-                    ? formatMoney(balance, currency)
-                    : "••••••••"}
+              <h3 className="mt-3 flex h-10 items-center text-3xl font-bold tracking-tight md:h-11 md:text-4xl">
+                {accountLoading ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-8 w-40 animate-pulse rounded-lg bg-white/15 md:h-9 md:w-48"
+                  />
+                ) : accountError || !account ? (
+                  ""
+                ) : showBalance ? (
+                  formatMoney(balance, currency)
+                ) : (
+                  "••••••••"
+                )}
               </h3>
 
               {accountError && (
@@ -404,7 +406,11 @@ function Dashboard() {
                     Account number
                   </p>
                   <p className="mt-1 font-mono text-sm tracking-wide">
-                    {account?.accountNumber || ""}
+                    {accountLoading ? (
+                      <span className="inline-block h-4 w-32 animate-pulse rounded bg-white/10" />
+                    ) : (
+                      account?.accountNumber || ""
+                    )}
                   </p>
                 </div>
 
@@ -440,6 +446,7 @@ function Dashboard() {
                   total={expenditureSummary.allTime}
                   currency={currency}
                   icon={Calculator}
+                  loading={transactionsLoading}
                 />
 
                 <ExpenditureCard
@@ -450,12 +457,13 @@ function Dashboard() {
                   total={expenditureSummary.thisMonth}
                   currency={currency}
                   icon={Calendar}
+                  loading={transactionsLoading}
                 />
               </div>
             </section>
 
             {/* Recent transactions */}
-            <section className="mt-7 mb-20 overflow-hidden rounded-2xl  bg-white ">
+            <section className="mt-7 mb-20 overflow-hidden rounded-2xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
                 <h3 className="text-lg text-slate-900">Recent Transactions</h3>
 
@@ -472,6 +480,7 @@ function Dashboard() {
               <TransactionList
                 transactions={transactions.slice(0, 5)}
                 error={transactionError}
+                loading={transactionsLoading}
                 currency={currency}
                 onMakeDeposit={() => navigate("/deposit")}
                 account={account}
@@ -483,10 +492,9 @@ function Dashboard() {
         </>
       )}
 
-      {/* Full transaction history — Opay style */}
+      {/* Full transaction history */}
       {activePage === "history" && (
         <section className="space-y-4">
-          {/* Header + search + filters */}
           <div className="sticky top-0 z-10 space-y-3 rounded-2xl bg-white/95 p-4 backdrop-blur">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
@@ -533,29 +541,15 @@ function Dashboard() {
             </div>
           </div>
 
-          {/* Error / empty states */}
           {transactionError ? (
             <p className="rounded-2xl bg-rose-50 p-6 text-sm text-rose-600">
               {transactionError}
             </p>
-          ) : visibleTransactions.length === 0 ? (
-            <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
-              <p className="text-base text-slate-500">No transactions found.</p>
-              <p className="mt-1 text-sm text-slate-400">
-                Your transaction history will appear here.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate("/deposit")}
-                className="mt-4 rounded-lg bg-[#1e3a8a] px-4 py-2 text-sm font-medium text-white"
-              >
-                Make a deposit
-              </button>
-            </div>
           ) : (
             <TransactionList
               transactions={visibleTransactions}
               error={transactionError}
+              loading={transactionsLoading}
               currency={currency}
               onMakeDeposit={() => navigate("/deposit")}
               account={account}
@@ -578,12 +572,19 @@ function Dashboard() {
                 Available balance
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <h2 className="text-3xl font-bold tracking-tight">
-                  {accountError || !account
-                    ? "—"
-                    : showBalance
-                      ? formatMoney(balance, currency)
-                      : "••••••••"}
+                <h2 className="flex h-9 items-center text-3xl font-bold tracking-tight">
+                  {accountLoading ? (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-7 w-36 animate-pulse rounded-lg bg-white/15"
+                    />
+                  ) : accountError || !account ? (
+                    "—"
+                  ) : showBalance ? (
+                    formatMoney(balance, currency)
+                  ) : (
+                    "••••••••"
+                  )}
                 </h2>
                 <button
                   type="button"
@@ -601,10 +602,14 @@ function Dashboard() {
                     Account number
                   </p>
                   <p className="mt-0.5 truncate font-mono text-sm tracking-wide">
-                    {account?.accountNumber || "—"}
+                    {accountLoading ? (
+                      <span className="inline-block h-4 w-32 animate-pulse rounded bg-white/10" />
+                    ) : (
+                      account?.accountNumber || "—"
+                    )}
                   </p>
                 </div>
-                {account?.accountNumber && (
+                {!accountLoading && account?.accountNumber && (
                   <CopyButton
                     value={account.accountNumber}
                     label="account number"
@@ -630,7 +635,9 @@ function Dashboard() {
               </div>
             </div>
 
-            {accountError ? (
+            {accountLoading ? (
+              <WalletLoading />
+            ) : accountError ? (
               <p className="px-5 py-6 text-sm text-rose-600">{accountError}</p>
             ) : account ? (
               <div className="divide-y divide-slate-100">
@@ -714,8 +721,10 @@ function Dashboard() {
               </div>
             </div>
 
-            {account ? (
-              <div className="divide-y divide-slate-100 mb-15">
+            {accountLoading ? (
+              <WalletLoading />
+            ) : account ? (
+              <div className="mb-15 divide-y divide-slate-100">
                 <WalletRow
                   label="Phone number"
                   value={account?.profile?.phoneNumber}
@@ -748,9 +757,16 @@ function Dashboard() {
 
 /* -------------------- Subcomponents -------------------- */
 
-function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
+function ExpenditureCard({
+  title,
+  subtitle,
+  total,
+  currency,
+  icon: Icon,
+  loading,
+}) {
   return (
-    <article className="min-w-0 rounded-2xl  bg-white p-2 sm:p-5">
+    <article className="min-w-0 rounded-2xl bg-white p-2 sm:p-5">
       <div className="mb-3 flex items-center justify-between">
         <div className="rounded-lg p-2">
           <Icon size={19} />
@@ -764,8 +780,12 @@ function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
       <p className="text-[10px] text-slate-500 sm:text-xs">{subtitle}</p>
 
       <div className="mt-2">
-        <h4 className="mt-1 break-words text-[1.2rem] font-bold text-slate-900 sm:text-2xl">
-          {formatMoney(total, currency)}
+        <h4 className="mt-1 flex h-7 items-center break-words text-[1.2rem] font-bold text-slate-900 sm:text-2xl">
+          {loading ? (
+            <DualSpinner size={20} thickness={2} label="Loading summary" />
+          ) : (
+            formatMoney(total, currency)
+          )}
         </h4>
       </div>
     </article>
@@ -775,6 +795,7 @@ function ExpenditureCard({ title, subtitle, total, currency, icon: Icon }) {
 function TransactionList({
   transactions,
   error,
+  loading,
   currency,
   onMakeDeposit,
   account,
@@ -785,6 +806,15 @@ function TransactionList({
 
   if (error) {
     return <p className="p-6 text-sm text-rose-600">{error}</p>;
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 px-4 py-12">
+        <DualSpinner size={32} thickness={3} label="Loading transactions" />
+        <p className="text-sm text-slate-500">Loading transactions…</p>
+      </div>
+    );
   }
 
   if (!transactions.length) {
@@ -819,7 +849,6 @@ function TransactionList({
         onClick={() => setSelectedTransaction(tx)}
         className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-left last:border-b-0 hover:bg-slate-50/60 focus:outline-none focus-visible:bg-slate-100 active:bg-slate-100"
       >
-        {/* Direction icon */}
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
             isIncoming
@@ -834,7 +863,6 @@ function TransactionList({
           )}
         </div>
 
-        {/* Name + subtitle */}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-slate-800">
             {name}
@@ -846,7 +874,6 @@ function TransactionList({
           </div>
         </div>
 
-        {/* Amount + status */}
         <div className="flex flex-col items-end gap-1">
           <span
             className={`whitespace-nowrap text-[0.85rem] font-bold ${
@@ -898,6 +925,7 @@ function TransactionList({
     </>
   );
 }
+
 function DashboardActionCard({ title, icon: Icon, iconColor, onClick }) {
   return (
     <button
@@ -922,9 +950,7 @@ function WalletRow({ label, value, trailing, multiline = false }) {
         {trailing || (
           <p
             className={`text-[13px] ${
-              empty
-                ? "italic text-slate-400"
-                : "font-medium text-slate-800"
+              empty ? "italic text-slate-400" : "font-medium text-slate-800"
             } ${multiline ? "break-words text-right" : "truncate"}`}
           >
             {empty ? "Not provided" : value}
@@ -935,7 +961,6 @@ function WalletRow({ label, value, trailing, multiline = false }) {
   );
 }
 
-/* Small "copy" icon button used on the account number strip. */
 function CopyButton({ value, label = "text" }) {
   const [copied, setCopied] = useState(false);
 
@@ -958,6 +983,17 @@ function CopyButton({ value, label = "text" }) {
     >
       {copied ? "Copied" : "Copy"}
     </button>
+  );
+}
+
+/* Skeleton used in the wallet tab while account data is loading */
+function WalletLoading() {
+  return (
+    <div className="space-y-3 p-5">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-10 animate-pulse rounded-lg bg-slate-100" />
+      ))}
+    </div>
   );
 }
 

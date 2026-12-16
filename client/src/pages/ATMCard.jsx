@@ -5,6 +5,7 @@ import {
   createATMCardRequest,
   getMyATMCardRequests,
 } from "../services/atmCardService";
+import DualSpinner from "../components/DualSpinner";
 
 function VisaLogo({ className = "h-4" }) {
   return (
@@ -87,7 +88,7 @@ const brands = [
     id: "amex",
     name: "American Express",
     tagline: "Premium benefits and exclusive rewards program",
-    Logo: AmexLogo, 
+    Logo: AmexLogo,
   },
 ];
 
@@ -328,7 +329,9 @@ export default function ATMCardApplication() {
 
   const selectedLevel = levels.find((l) => l.id === level);
   const activeRequest = requests.find((request) => {
-    if (["awaiting_payment", "awaiting_admin_approval"].includes(request.status)) {
+    if (
+      ["awaiting_payment", "awaiting_admin_approval"].includes(request.status)
+    ) {
       return true;
     }
     if (request.status !== "approved") return false;
@@ -476,9 +479,14 @@ export default function ATMCardApplication() {
       )}
 
       <Section title="Your Card">
-        {requestsLoading ? null : requests.length === 0 ? (
+        {requestsLoading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-8">
+            <DualSpinner size={32} thickness={3} label="Loading your cards" />
+            
+          </div>
+        ) : requests.length === 0 ? (
           <p className="text-[12px] text-gray-500">
-            You have no Virtual Card applications yet.
+            You have no Virtual Card.
           </p>
         ) : (
           <div className="divide-y divide-gray-100">
@@ -599,8 +607,8 @@ export default function ATMCardApplication() {
               >
                 {levels.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.name} — issuance {formatMoney(l.issuanceFee)} + maintenance{" "}
-                    {formatMoney(l.maintenanceFee)} · daily limit{" "}
+                    {l.name} — issuance {formatMoney(l.issuanceFee)} +
+                    maintenance {formatMoney(l.maintenanceFee)} · daily limit{" "}
                     {formatMoney(l.dailyLimit, currency)}
                   </option>
                 ))}
@@ -745,7 +753,7 @@ export default function ATMCardApplication() {
           </span>
           {" · "}
           <span className="font-semibold tabular-nums text-gray-900">
-            Issuance {formatMoney(selectedLevel?.issuanceFee || 0)} +{" "}
+            Issuance {formatMoney(selectedLevel?.issuanceFee || 0)} +
             maintenance {formatMoney(selectedLevel?.maintenanceFee || 0)}
           </span>
         </p>
@@ -771,7 +779,16 @@ export default function ATMCardApplication() {
             className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
-              "Processing…"
+              <>
+                <DualSpinner
+                  size={14}
+                  thickness={2}
+                  color="#ffffff"
+                  secondaryColor="rgba(255,255,255,0.45)"
+                  label="Submitting application"
+                />
+                Processing…
+              </>
             ) : (
               <>
                 {activeRequest

@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
-  Lock,
   Info,
 } from "lucide-react";
 
@@ -23,6 +22,7 @@ import { getMyAccount, getMyTransactions } from "../services/accountService";
 import { bankCountries, ibanCountryCodes } from "../data/bankCountries";
 import { otherBankOption, popularBanksByCountry } from "../data/popularBanks";
 import MyRequests from "./MyRequests.jsx";
+import DualSpinner from "../components/DualSpinner";
 
 const cryptoOptions = [
   { value: "BTC", label: "Bitcoin (BTC)" },
@@ -89,7 +89,7 @@ export default function Withdrawal({
   const [error, setError] = useState("");
   const [activityRefreshKey, setActivityRefreshKey] = useState(0);
   const [withdrawals, setWithdrawals] = useState([]);
-  const [requestLoading, setRequestLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   const currency = account?.currency || "USD";
 
@@ -108,7 +108,6 @@ export default function Withdrawal({
   );
 
   const refreshWithdrawalActivity = useCallback(async () => {
-    setRequestLoading(true);
     try {
       const response = await getMyWithdrawalRequests();
       setWithdrawals(response.withdrawals || []);
@@ -117,8 +116,6 @@ export default function Withdrawal({
         err.response?.data?.message ||
           "Unable to check your withdrawal activity.",
       );
-    } finally {
-      setRequestLoading(false);
     }
   }, []);
 
@@ -161,7 +158,7 @@ export default function Withdrawal({
           );
         }
       } finally {
-        if (!cancelled) setRequestLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
@@ -314,10 +311,20 @@ export default function Withdrawal({
   const inputClass =
     "w-full rounded-md border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#0b3b8c] focus:ring-2 focus:ring-[#0b3b8c]/15";
 
+  // While loading: show only the spinner. Nothing else mounts.
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+        <DualSpinner size={40} thickness={3} label="Loading withdrawal page" />
+        <p className="text-sm text-slate-500">Loading your account…</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 mb-15">
       {activeWithdrawal && (
-        <h1 className="text-yellow-500" >
+        <h1 className="text-yellow-500">
           You already have a withdrawal in progress.
         </h1>
       )}
@@ -780,18 +787,25 @@ export default function Withdrawal({
                 </button>
                 <button
                   type="submit"
-                  disabled={
-                    submitting || requestLoading || Boolean(activeWithdrawal)
-                  }
+                  disabled={submitting || Boolean(activeWithdrawal)}
                   className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {submitting
-                    ? "Submitting…"
-                    : activeWithdrawal
-                      ? "Withdrawal in progress"
-                      : investmentMode
-                        ? "Withdraw"
-                        : "Withdraw"}
+                  {submitting ? (
+                    <>
+                      <DualSpinner
+                        size={14}
+                        thickness={2}
+                        color="#ffffff"
+                        secondaryColor="rgba(255,255,255,0.45)"
+                        label="Submitting withdrawal"
+                      />
+                      Submitting…
+                    </>
+                  ) : activeWithdrawal ? (
+                    "Withdrawal in progress"
+                  ) : (
+                    "Withdraw"
+                  )}
                 </button>
               </div>
             </form>

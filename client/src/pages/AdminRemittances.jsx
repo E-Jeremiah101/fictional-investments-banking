@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardCheck,
-  RefreshCw,
   UserRound,
   Wallet,
   Clock3,
@@ -15,6 +14,7 @@ import {
   reviewRemittanceRequest,
 } from "../services/adminRemittanceService";
 import ConfirmDialog from "../components/ConfirmDialog";
+import DualSpinner from "../components/DualSpinner";
 
 const formatUSD = (cents) =>
   new Intl.NumberFormat("en-US", {
@@ -64,7 +64,6 @@ export default function AdminRemittances() {
   const handleReview = (requestId, decision, withdrawalType) => {
     setError("");
     setSuccess("");
-
     setPendingReview({ requestId, decision, withdrawalType });
   };
 
@@ -99,8 +98,6 @@ export default function AdminRemittances() {
 
   return (
     <div className="space-y-6">
-
-
       {/* Feedback */}
       {error && (
         <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5">
@@ -119,7 +116,9 @@ export default function AdminRemittances() {
       )}
 
       {/* Content */}
-      {requests.length === 0 ? (
+      {loading ? (
+        <LoadingState />
+      ) : requests.length === 0 ? (
         <EmptyState />
       ) : (
         <ul className="space-y-4">
@@ -127,6 +126,8 @@ export default function AdminRemittances() {
             const withdrawal = request.withdrawalRequest || {};
             const user = request.user || {};
             const isReviewing = reviewingId === request._id;
+            const isInvestment =
+              withdrawal.withdrawalType === "investment_profit";
 
             return (
               <li
@@ -150,7 +151,7 @@ export default function AdminRemittances() {
 
                   <div className="text-left sm:text-right">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                       Remittance fee
+                      Remittance fee
                     </p>
                     <p className="mt-1 text-xl font-bold tabular-nums tracking-tight text-amber-700">
                       {formatUSD(request.feeCents)}
@@ -179,9 +180,7 @@ export default function AdminRemittances() {
                     <div className="mb-2 flex items-center gap-2 text-slate-500">
                       <Wallet size={14} />
                       <h3 className="text-[11px] font-bold uppercase tracking-wider">
-                        {withdrawal.withdrawalType === "investment_profit"
-                          ? "Investment withdrawal"
-                          : "Withdrawal"}
+                        {isInvestment ? "Investment withdrawal" : "Withdrawal"}
                       </h3>
                     </div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -238,9 +237,7 @@ export default function AdminRemittances() {
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {withdrawal.withdrawalType === "investment_profit"
-                      ? "Decline investment withdrawal"
-                      : "Decline"}
+                    {isInvestment ? "Decline investment withdrawal" : "Decline"}
                   </button>
                   <button
                     type="button"
@@ -254,9 +251,22 @@ export default function AdminRemittances() {
                     disabled={isReviewing}
                     className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {withdrawal.withdrawalType === "investment_profit"
-                      ? "Accept investment withdrawal"
-                      : "Approve"}
+                    {isReviewing ? (
+                      <>
+                        <DualSpinner
+                          size={14}
+                          thickness={2}
+                          color="#ffffff"
+                          secondaryColor="rgba(255,255,255,0.45)"
+                          label="Processing remittance review"
+                        />
+                        Processing…
+                      </>
+                    ) : isInvestment ? (
+                      "Accept investment withdrawal"
+                    ) : (
+                      "Approve"
+                    )}
                   </button>
                 </div>
               </li>
@@ -305,6 +315,42 @@ export default function AdminRemittances() {
   );
 }
 
+function LoadingState() {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-14">
+        <DualSpinner
+          size={36}
+          thickness={3}
+          label="Loading remittance requests"
+        />
+        <p className="text-[12px] text-slate-500">Loading requests…</p>
+      </div>
+
+      {/* Skeleton cards to keep layout stable */}
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-4 w-28 rounded-full bg-slate-100" />
+              <div className="h-3 w-40 rounded bg-slate-100" />
+              <div className="h-2.5 w-32 rounded bg-slate-100" />
+            </div>
+            <div className="h-6 w-20 rounded bg-slate-100" />
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="h-24 rounded-xl bg-slate-100" />
+            <div className="h-24 rounded-xl bg-slate-100" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function EmptyState() {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
@@ -315,8 +361,7 @@ function EmptyState() {
         No pending reviews
       </p>
       <p className="mx-auto mt-1 max-w-sm text-[12px] leading-5 text-slate-500">
-        There are currently no remittance  requests awaiting
-         review.
+        There are currently no remittance requests awaiting review.
       </p>
     </div>
   );

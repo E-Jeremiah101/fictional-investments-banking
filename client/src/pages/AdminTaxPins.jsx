@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   Clock3,
   CreditCard,
   KeyRound,
-  RefreshCw,
-  ShieldCheck,
   UserRound,
   XCircle,
 } from "lucide-react";
@@ -20,6 +15,7 @@ import {
 } from "../services/taxPinService";
 import PaymentReceipt from "../components/PaymentReceipt";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -160,8 +156,6 @@ export default function AdminTaxPins() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-
-
         {error && (
           <div
             role="alert"
@@ -221,23 +215,18 @@ export default function AdminTaxPins() {
         )}
 
         <section className="space-y-4">
-       
-
-          {withdrawals.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
-              <Clock3 size={34} className="mx-auto text-slate-400" />
-              <h4 className="mt-4 font-bold">No Tax PIN receipts to review</h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Submitted Tax PIN receipts will appear here for management
-                review.
-              </p>
-            </div>
+          {loading ? (
+            <LoadingState />
+          ) : withdrawals.length === 0 ? (
+            <EmptyState />
           ) : (
             <div className="space-y-4">
               {withdrawals.map((withdrawal) => {
                 const customerName = withdrawal.customer
                   ? `${withdrawal.customer.firstName || ""} ${withdrawal.customer.lastName || ""}`.trim()
                   : "Customer details unavailable";
+                const isGenerating = generatingId === withdrawal.id;
+                const isReviewing = reviewingId === withdrawal.id;
 
                 return (
                   <article
@@ -270,8 +259,8 @@ export default function AdminTaxPins() {
                             {withdrawal.withdrawalType === "investment_profit"
                               ? "Investment-profit withdrawal · no card"
                               : withdrawal.atmCard?.level
-                              ? `${withdrawal.atmCard.brand || "ATM"} ${withdrawal.atmCard.level}`
-                              : "ATM card"}
+                                ? `${withdrawal.atmCard.brand || "ATM"} ${withdrawal.atmCard.level}`
+                                : "ATM card"}
                           </span>
                           <span>
                             Submitted: {formatDate(withdrawal.createdAt)}
@@ -281,8 +270,8 @@ export default function AdminTaxPins() {
                           Withdrawal ID: {withdrawal.id}
                         </p>
                       </div>
-
                     </div>
+
                     <div className="mt-5 border-t border-slate-100 pt-4">
                       <p className="text-sm font-semibold text-slate-700">
                         Submitted receipt
@@ -295,9 +284,9 @@ export default function AdminTaxPins() {
                         }
                       />
                     </div>
+
                     <div className="mt-5 flex flex-wrap justify-end gap-2">
-                      {withdrawal.taxPin.paymentStatus ===
-                      "awaiting_review" ? (
+                      {withdrawal.taxPin.paymentStatus === "awaiting_review" ? (
                         <>
                           <button
                             type="button"
@@ -318,23 +307,53 @@ export default function AdminTaxPins() {
                             }
                             className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
                           >
-                            <CheckCircle2 size={16} />
-                            Approve receipt
+                            {isReviewing ? (
+                              <>
+                                <DualSpinner
+                                  size={14}
+                                  thickness={2}
+                                  color="#ffffff"
+                                  secondaryColor="rgba(255,255,255,0.45)"
+                                  label="Processing receipt review"
+                                />
+                                Reviewing…
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 size={16} />
+                                Approve receipt
+                              </>
+                            )}
                           </button>
                         </>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleGenerate(withdrawal)}
-                          disabled={Boolean(generatingId) || Boolean(reviewingId)}
+                          disabled={
+                            Boolean(generatingId) || Boolean(reviewingId)
+                          }
                           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          <KeyRound size={17} />
-                          {generatingId === withdrawal.id
-                            ? "Generating..."
-                            : withdrawal.taxPin.status === "pending"
-                              ? "Generate Tax PIN"
-                              : "Regenerate Tax PIN"}
+                          {isGenerating ? (
+                            <>
+                              <DualSpinner
+                                size={16}
+                                thickness={2}
+                                color="#ffffff"
+                                secondaryColor="rgba(255,255,255,0.45)"
+                                label="Generating Tax PIN"
+                              />
+                              Generating…
+                            </>
+                          ) : (
+                            <>
+                              <KeyRound size={17} />
+                              {withdrawal.taxPin.status === "pending"
+                                ? "Generate Tax PIN"
+                                : "Regenerate Tax PIN"}
+                            </>
+                          )}
                         </button>
                       )}
                     </div>
@@ -370,6 +389,47 @@ export default function AdminTaxPins() {
           />
         )}
       </main>
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-14">
+        <DualSpinner size={36} thickness={3} label="Loading Tax PIN requests" />
+        <p className="text-sm text-slate-500">Loading withdrawals…</p>
+      </div>
+
+      {/* Skeleton cards keep layout stable */}
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-slate-100" />
+            <div className="space-y-2">
+              <div className="h-3 w-40 rounded bg-slate-100" />
+              <div className="h-2.5 w-56 rounded bg-slate-100" />
+            </div>
+          </div>
+          <div className="mt-4 h-3 w-64 rounded bg-slate-100" />
+          <div className="mt-5 h-16 rounded-xl bg-slate-100" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
+      <Clock3 size={34} className="mx-auto text-slate-400" />
+      <h4 className="mt-4 font-bold">No Tax PIN receipts to review</h4>
+      <p className="mt-1 text-sm text-slate-500">
+        Submitted Tax PIN receipts will appear here for management review.
+      </p>
     </div>
   );
 }

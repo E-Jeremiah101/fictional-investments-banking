@@ -135,6 +135,7 @@ export default function AdminLayout({
     if (path === "/admin/investment-withdrawals")
       return "Investment withdrawal reviews";
     if (path === "/admin/payment-instructions") return "Payment instructions";
+    if (path === "/admin/transactions") return "Transactions";
     if (path === "/admin/support") return "Support chat";
     return "Admin";
   })();

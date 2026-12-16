@@ -6,7 +6,6 @@ import {
   CreditCard,
   FileText,
   IdCard,
-  RefreshCw,
   XCircle,
 } from "lucide-react";
 import {
@@ -14,6 +13,7 @@ import {
   getPendingLoanApplications,
   reviewLoanApplication,
 } from "../services/adminLoanService.js";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -31,7 +31,15 @@ const formatDate = (date) =>
     : "Date unavailable";
 
 // Single "View" button; `openingId` is tracked by parent so only one spins at a time.
-function ImageLink({ applicationId, field, label, icon: Icon, meta, openingId, onOpen }) {
+function ImageLink({
+  applicationId,
+  field,
+  label,
+  icon: Icon,
+  meta,
+  openingId,
+  onOpen,
+}) {
   const isOpening = openingId === `${applicationId}-${field}`;
 
   return (
@@ -46,7 +54,17 @@ function ImageLink({ applicationId, field, label, icon: Icon, meta, openingId, o
           disabled={isOpening}
           className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline disabled:opacity-60"
         >
-          <Icon size={14} />
+          {isOpening ? (
+            <DualSpinner
+              size={14}
+              thickness={2}
+              color="#1d4ed8"
+              secondaryColor="#93c5fd"
+              label="Opening image"
+            />
+          ) : (
+            <Icon size={14} />
+          )}
           {isOpening ? "Opening…" : meta.originalName}
         </button>
       ) : (
@@ -116,7 +134,9 @@ export default function AdminLoans() {
       const { url } = await getLoanApplicationImage(application.id, field);
       const opened = window.open(url, "_blank", "noopener,noreferrer");
       if (!opened) {
-        setError("Your browser blocked the popup. Allow popups to view the image.");
+        setError(
+          "Your browser blocked the popup. Allow popups to view the image.",
+        );
       }
     } catch (requestError) {
       setError(
@@ -130,9 +150,6 @@ export default function AdminLoans() {
 
   return (
     <div className="space-y-6">
-
-
-
       {error && (
         <div
           role="alert"
@@ -153,8 +170,12 @@ export default function AdminLoans() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
-          <RefreshCw size={16} className="animate-spin" />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
+          <DualSpinner
+            size={36}
+            thickness={3}
+            label="Loading loan applications"
+          />
           Loading applications…
         </div>
       ) : applications.length === 0 ? (
@@ -193,7 +214,7 @@ export default function AdminLoans() {
                       {application.user?.email || "No email supplied"}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800  ring-amber-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-amber-200">
                     <Clock3 size={13} />
                     Pending
                   </span>
@@ -253,7 +274,6 @@ export default function AdminLoans() {
                   <div className="sm:col-span-2 lg:col-span-3">
                     <Detail label="Purpose" value={application.purpose} />
                   </div>
-
                 </div>
 
                 {/* Actions */}
@@ -264,8 +284,23 @@ export default function AdminLoans() {
                     disabled={isReviewing}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <XCircle size={15} />
-                    {isReviewing ? "Processing…" : "Reject"}
+                    {isReviewing ? (
+                      <>
+                        <DualSpinner
+                          size={15}
+                          thickness={2}
+                          color="#be123c"
+                          secondaryColor="#fda4af"
+                          label="Processing review"
+                        />
+                        Processing…
+                      </>
+                    ) : (
+                      <>
+                        <XCircle size={15} />
+                        Reject
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -273,8 +308,23 @@ export default function AdminLoans() {
                     disabled={isReviewing}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b3b8c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <CheckCircle2 size={15} />
-                    {isReviewing ? "Processing…" : "Approve"}
+                    {isReviewing ? (
+                      <>
+                        <DualSpinner
+                          size={15}
+                          thickness={2}
+                          color="#ffffff"
+                          secondaryColor="rgba(255,255,255,0.45)"
+                          label="Processing review"
+                        />
+                        Processing…
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={15} />
+                        Approve
+                      </>
+                    )}
                   </button>
                 </div>
               </li>

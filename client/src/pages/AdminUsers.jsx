@@ -17,6 +17,7 @@ import {
 } from "../services/adminUserService";
 import AdjustmentReceiptFields from "../components/AdjustmentReceiptFields";
 import ConfirmDialog from "../components/ConfirmDialog";
+import DualSpinner from "../components/DualSpinner";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -254,8 +255,16 @@ export default function AdminUsers() {
                 disabled={loading}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold transition hover:bg-slate-100 disabled:opacity-60"
               >
-                <RefreshCw size={16} />
-                Refresh
+                {loading ? (
+                  <DualSpinner
+                    size={16}
+                    thickness={2}
+                    label="Refreshing users"
+                  />
+                ) : (
+                  <RefreshCw size={16} />
+                )}
+                {loading ? "Refreshing…" : "Refresh"}
               </button>
             </div>
           </div>
@@ -292,7 +301,12 @@ export default function AdminUsers() {
           </div>
 
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {users.length === 0 ? (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center gap-3 p-10">
+                <DualSpinner size={36} thickness={3} label="Loading users" />
+                <p className="text-sm text-slate-500">Loading users…</p>
+              </div>
+            ) : users.length === 0 ? (
               <p className="p-6 text-sm text-slate-500">No users found.</p>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -425,8 +439,6 @@ export default function AdminUsers() {
                 <>
                   <section className="rounded-2xl border border-slate-200 bg-white p-5">
                     <div className="flex flex-wrap items-start justify-between gap-4">
-                      
-
                       <span
                         className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${
                           selectedUser.accountStatus === "active"
@@ -475,14 +487,7 @@ export default function AdminUsers() {
                           {formatDate(selectedUser.createdAt)}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                          User
-                        </p>
-                        <p className="mt-2 text-sm font-medium">
-                          {selectedUser.password}
-                        </p>
-                      </div>
+
                     </div>
 
                     <div className="mt-6 border-t border-slate-100 pt-5">
@@ -631,18 +636,36 @@ export default function AdminUsers() {
                         <button
                           type="submit"
                           disabled={submitting || !amount}
-                          className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {submitting
-                            ? "Saving..."
-                            : `Record ${direction} transaction`}
+                          {submitting ? (
+                            <>
+                              <DualSpinner
+                                size={16}
+                                thickness={2}
+                                color="#ffffff"
+                                secondaryColor="rgba(255,255,255,0.45)"
+                                label="Saving adjustment"
+                              />
+                              Saving…
+                            </>
+                          ) : (
+                            `Record ${direction} transaction`
+                          )}
                         </button>
                       </form>
                     )}
                 </>
               ) : (
-                <div className="flex min-h-48 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
-                  Loading customer details…
+                <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+                  <DualSpinner
+                    size={36}
+                    thickness={3}
+                    label="Loading customer details"
+                  />
+                  <p className="text-sm text-slate-500">
+                    Loading customer details…
+                  </p>
                 </div>
               )}
             </div>
