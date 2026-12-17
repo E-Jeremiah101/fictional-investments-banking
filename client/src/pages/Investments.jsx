@@ -9,6 +9,11 @@ import {
   AlertCircle,
   ChevronRight,
   Zap,
+  TrendingUp,
+  Wallet,
+  Activity,
+  BarChart3,
+  Clock3,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -18,6 +23,7 @@ import {
 import MarketDataWidget from "../components/MarketDataWidget.jsx";
 import TickerTapeWidget from "../components/TickerTapeWidget.jsx";
 import DualSpinner from "../components/DualSpinner";
+import TradingViewChart from "../components/TradingViewChart";
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -31,6 +37,8 @@ const initialPrices = Array.from(
   (_, index) => 100 + Math.sin(index / 4) * 2 + Math.cos(index / 7) * 1.4,
 );
 
+const TIMEFRAMES = ["1H", "4H", "1D", "1W", "1M"];
+
 export default function Investments() {
   const navigate = useNavigate();
   const [investment, setInvestment] = useState(null);
@@ -38,6 +46,7 @@ export default function Investments() {
   const [loading, setLoading] = useState(true);
   const [activating, setActivating] = useState(false);
   const [showActivationModal, setShowActivationModal] = useState(false);
+  const [timeframe, setTimeframe] = useState("1D");
 
   useEffect(() => {
     let active = true;
@@ -121,10 +130,27 @@ export default function Investments() {
   const hasNoDeposits = totalDepositValue <= 0;
   const activationDisabled = activating || loading || hasNoDeposits;
 
+  const earningsValue = Number(investment?.earnings) || 0;
+  const totalDeposits = Number(investment?.totalDeposits) || 0;
+  const roiPct = totalDeposits > 0 ? (earningsValue / totalDeposits) * 100 : 0;
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-end">
+    <div className="space-y-5 pb-10">
+      {/* ============ TOP BAR ============ */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0b1a3a] text-white">
+              <BarChart3 size={16} />
+            </span>
+            <div>
+              <h1 className="text-[15px] font-bold tracking-tight text-slate-900">
+                Live portfolio & trading access
+              </h1>
+            </div>
+          </div>
+        </div>
+
         <div className="flex items-center gap-2">
           {loading ? (
             <>
@@ -142,66 +168,9 @@ export default function Investments() {
         </div>
       </div>
 
-      {/* Hero: portfolio + activation banner side-by-side */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Portfolio card (dark) */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1a3a] via-[#122a5c] to-[#1e3a8a] p-6 text-white shadow-xl md:p-7">
-          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[40px] border-white/5" />
-          <div className="absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-blue-500/10" />
-
-          <div className="relative">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-widest text-blue-300">
-                  Portfolio returns
-                </p>
-                <div className="mt-3 flex h-10 items-center text-3xl font-bold tracking-tight tabular-nums md:h-11 md:text-4xl">
-                  {loading ? (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-8 w-40 animate-pulse rounded-lg bg-white/15 md:h-9 md:w-48"
-                    />
-                  ) : (
-                    formatMoney(investment?.earnings)
-                  )}
-                </div>
-              </div>
-
-              <Link
-                to="/investment-withdrawal"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-              >
-                Access profit
-                <ArrowUpRight size={14} />
-              </Link>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-300">
-                  Total deposits
-                </p>
-                <div className="mt-1 flex h-5 items-center text-[15px] font-semibold tabular-nums">
-                  {loading ? (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-4 w-24 animate-pulse rounded bg-white/15"
-                    />
-                  ) : (
-                    formatMoney(investment?.totalDeposits)
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border-none bg-white shadow-sm">
-          <TickerTapeWidget />
-        </section>
-
-        {/* Activation card */}
-        <section className="rounded-2xl border-none bg-white shadow-sm">
+      {/* Trading access — hidden once trading is active */}
+      {!isActive && (
+        <section className="flex flex-col rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
           <div className="border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
@@ -213,31 +182,11 @@ export default function Investments() {
             </div>
           </div>
 
-          <div className="px-5 py-4">
+          <div className="flex flex-1 flex-col px-5 py-4">
             {loading ? (
               <div className="space-y-3">
                 <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
                 <div className="h-9 w-full animate-pulse rounded-md bg-slate-100" />
-              </div>
-            ) : isActive ? (
-              <div className="space-y-3">
-                <div className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                  <ShieldCheck
-                    size={13}
-                    className="mt-0.5 shrink-0 text-emerald-600"
-                  />
-                  <p className="text-[11.5px] leading-5 text-emerald-900">
-                    <span className="font-semibold">Trading is active.</span>{" "}
-                    Your trading access is enabled.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled
-                  className="w-full cursor-not-allowed rounded-md bg-emerald-100 px-4 py-2.5 text-[12.5px] font-semibold text-emerald-800"
-                >
-                  Active
-                </button>
               </div>
             ) : isAwaitingDeposit && investment?.activationDepositPending ? (
               <div className="space-y-3">
@@ -256,10 +205,15 @@ export default function Investments() {
                 </div>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="flex flex-1 flex-col space-y-3">
                 <p className="text-[12px] leading-5 text-slate-600">
                   Start trading with a quick activation.
                 </p>
+                {hasNoDeposits && (
+                  <p className="rounded-md bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                    Make a deposit first to enable trading activation.
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowActivationModal(true)}
@@ -269,7 +223,7 @@ export default function Investments() {
                       ? "Make a deposit first to enable trading activation."
                       : undefined
                   }
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-4 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-auto flex w-full items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-4 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Lock size={14} />
                   Activate trading
@@ -278,110 +232,249 @@ export default function Investments() {
             )}
           </div>
         </section>
-      </div>
+      )}
 
-      {/* Chart card */}
-      <section className="overflow-hidden rounded-2xl border-none bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-bold text-slate-900">BLU/USD</h2>
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                Live Chart
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* Dark terminal-style portfolio card */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#050b1a] via-[#0b1a3a] to-[#122a5c] p-6 text-white shadow-xl">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[44px] border-white/[0.04]" />
+          <div className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl" />
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+            }}
+          />
+
+          <div className="relative">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-widest text-blue-300">
+                  <TrendingUp size={12} /> Portfolio returns
+                </p>
+                <div className="mt-2 flex h-12 items-center text-4xl font-bold tracking-tight tabular-nums md:text-[42px]">
+                  {loading ? (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-9 w-48 animate-pulse rounded-lg bg-white/15"
+                    />
+                  ) : (
+                    formatMoney(investment?.earnings)
+                  )}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums w-full ${
+                      roiPct >= 0
+                        ? "bg-emerald-400/15 text-emerald-300"
+                        : "bg-rose-400/15 text-rose-300"
+                    }`}
+                  >
+                    {roiPct >= 0 ? (
+                      <ArrowUpRight size={11} />
+                    ) : (
+                      <ArrowDownRight size={11} />
+                    )}
+                    {roiPct >= 0 ? "+" : ""}
+                    {roiPct.toFixed(2)}% ROI
+                  </span>
+                  <span className="text-[11px] text-blue-200/70">
+                    on total deposits
+                  </span>
+                </div>
+              </div>
+
+              <Link
+                to="/investment-withdrawal"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-[12px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                Access profit
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
+              <Stat
+                label="Total deposits"
+                value={formatMoney(investment?.totalDeposits)}
+                loading={loading}
+                icon={<Wallet size={13} />}
+              />
+              <Stat
+                label="Available profit"
+                value={formatMoney(investment?.availableEarnings)}
+                loading={loading}
+                icon={<TrendingUp size={13} />}
+              />
+              <Stat
+                label="Tier"
+                value={investmentTier.toUpperCase()}
+                loading={loading}
+                icon={<ShieldCheck size={13} />}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Ticker tape */}
+        <section className="flex flex-col gap-4">
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+              <Activity size={13} className="text-emerald-600" />
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Live markets
+              </p>
+              <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Streaming
               </span>
             </div>
-          </div>
-          <div className="flex items-end gap-3">
-            <div className="text-right">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                Current price
-              </p>
-              <p className="mt-0.5 text-xl font-bold tabular-nums tracking-tight text-slate-900">
-                {chart.currentPrice.toFixed(2)}
-              </p>
-            </div>
-            <div
-              className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-semibold tabular-nums ${
-                isPositive
-                  ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                  : "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-              }`}
-            >
-              {isPositive ? (
-                <ArrowUpRight size={12} />
-              ) : (
-                <ArrowDownRight size={12} />
-              )}
-              {isPositive ? "+" : ""}
-              {chart.change.toFixed(2)} ({chart.changePct.toFixed(2)}%)
+            <div className="min-h-[72px]">
+              <TickerTapeWidget />
             </div>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div className="relative h-[260px] w-full bg-gradient-to-b from-slate-50/80 to-white">
-          <svg
-            viewBox="0 0 1000 260"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full"
-          >
-            <defs>
-              <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor={isPositive ? "#10b981" : "#f43f5e"}
-                  stopOpacity="0.18"
-                />
-                <stop
-                  offset="100%"
-                  stopColor={isPositive ? "#10b981" : "#f43f5e"}
-                  stopOpacity="0"
-                />
-              </linearGradient>
-            </defs>
+      {/* ============ CHART ============ */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0b1a3a] text-white">
+                <BarChart3 size={15} />
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[14px] font-bold text-slate-900">
+                    BLU/USD
+                  </h2>
+                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                    Live
+                  </span>
+                </div>
+              </div>
+            </div>
 
-            {[0, 1, 2, 3, 4].map((i) => (
-              <line
-                key={i}
-                x1="0"
-                x2="1000"
-                y1={40 + i * 45}
-                y2={40 + i * 45}
-                stroke="#e2e8f0"
-                strokeDasharray="3 4"
-                strokeWidth="1"
-              />
+            <div className="flex items-end gap-3">
+              <div className="text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Current price
+                </p>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight text-slate-900">
+                  {chart.currentPrice.toFixed(2)}
+                </p>
+              </div>
+              <div
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-semibold tabular-nums ${
+                  isPositive
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                    : "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                }`}
+              >
+                {isPositive ? (
+                  <ArrowUpRight size={12} />
+                ) : (
+                  <ArrowDownRight size={12} />
+                )}
+                {isPositive ? "+" : ""}
+                {chart.change.toFixed(2)} ({chart.changePct.toFixed(2)}%)
+              </div>
+            </div>
+          </div>
+
+          {/* Timeframe chips */}
+          <div className="flex items-center gap-1.5 border-b border-slate-100 px-5 py-2.5">
+            {TIMEFRAMES.map((tf) => (
+              <button
+                key={tf}
+                type="button"
+                onClick={() => setTimeframe(tf)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                  timeframe === tf
+                    ? "bg-[#0b1a3a] text-white"
+                    : "text-slate-500 hover:bg-slate-100"
+                }`}
+              >
+                {tf}
+              </button>
             ))}
-
-            <polygon
-              points={`0,260 ${chart.points} 1000,260`}
-              fill="url(#chartFill)"
-            />
-
-            <polyline
-              points={chart.points}
-              fill="none"
-              stroke={isPositive ? "#10b981" : "#f43f5e"}
-              strokeWidth="2"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          </svg>
-
-          <div className="pointer-events-none absolute inset-y-0 right-2 flex flex-col justify-between py-4 text-[10px] font-medium tabular-nums text-slate-400">
-            <span>{Math.max(...prices).toFixed(2)}</span>
-            <span>
-              {((Math.max(...prices) + Math.min(...prices)) / 2).toFixed(2)}
+            <span className="ml-auto flex items-center gap-1 text-[10.5px] text-slate-400">
+              <Clock3 size={11} />
+              Updates every 2s
             </span>
-            <span>{Math.min(...prices).toFixed(2)}</span>
           </div>
-        </div>
 
+          <div className="relative h-[280px] w-full bg-gradient-to-b from-slate-50/80 to-white">
+            <svg
+              viewBox="0 0 1000 260"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full"
+            >
+              <defs>
+                <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={isPositive ? "#10b981" : "#f43f5e"}
+                    stopOpacity="0.22"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={isPositive ? "#10b981" : "#f43f5e"}
+                    stopOpacity="0"
+                  />
+                </linearGradient>
+              </defs>
+
+              {[0, 1, 2, 3, 4].map((i) => (
+                <line
+                  key={i}
+                  x1="0"
+                  x2="1000"
+                  y1={40 + i * 45}
+                  y2={40 + i * 45}
+                  stroke="#e2e8f0"
+                  strokeDasharray="3 4"
+                  strokeWidth="1"
+                />
+              ))}
+
+              <polygon
+                points={`0,260 ${chart.points} 1000,260`}
+                fill="url(#chartFill)"
+              />
+
+              <polyline
+                points={chart.points}
+                fill="none"
+                stroke={isPositive ? "#10b981" : "#f43f5e"}
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="pointer-events-none absolute inset-y-0 right-2 flex flex-col justify-between py-4 text-[10px] font-medium tabular-nums text-slate-400">
+              <span>{Math.max(...prices).toFixed(2)}</span>
+              <span>
+                {((Math.max(...prices) + Math.min(...prices)) / 2).toFixed(2)}
+              </span>
+              <span>{Math.min(...prices).toFixed(2)}</span>
+            </div>
+          </div>
+ <TradingViewChart height={480} />
+          
+        </section>
+       
         <div className="border-t border-slate-100">
-          <MarketDataWidget />
-        </div>
-      </section>
+            <MarketDataWidget />
+            
+          </div>
+      </div>
 
-      {/* Activation modal */}
+      {/* ============ ACTIVATION MODAL ============ */}
       {showActivationModal && (
         <ActivationModal
           onClose={() => !activating && setShowActivationModal(false)}
@@ -390,6 +483,7 @@ export default function Investments() {
         />
       )}
 
+      {/* ============ TIER UPGRADE GATE ============ */}
       {investment?.tierUpgradeRequired && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
@@ -427,6 +521,29 @@ export default function Investments() {
           </section>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- helpers ---------- */
+
+function Stat({ label, value, loading, icon }) {
+  return (
+    <div>
+      <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-blue-300">
+        {icon}
+        {label}
+      </p>
+      <div className="mt-1 flex h-5 items-center text-[15px] font-semibold tabular-nums">
+        {loading ? (
+          <span
+            aria-hidden="true"
+            className="inline-block h-4 w-24 animate-pulse rounded bg-white/15"
+          />
+        ) : (
+          value
+        )}
+      </div>
     </div>
   );
 }
