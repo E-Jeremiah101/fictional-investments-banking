@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, AlertCircle } from "lucide-react";
+import {
+  ArrowRight,
+  AlertCircle,
+  ChevronDown,
+} from "lucide-react";
 import {
   createATMCardRequest,
   getMyATMCardRequests,
@@ -324,7 +328,7 @@ export default function ATMCardApplication() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [requests, setRequests] = useState([]);
-  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [requestsError, setRequestsError] = useState("");
 
   const selectedLevel = levels.find((l) => l.id === level);
@@ -361,7 +365,7 @@ export default function ATMCardApplication() {
           );
         }
       } finally {
-        if (!cancelled) setRequestsLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
@@ -373,7 +377,7 @@ export default function ATMCardApplication() {
   }, []);
 
   useEffect(() => {
-    if (requestsLoading) return;
+    if (loading) return;
     const readyRequest = requests.find(
       (request) =>
         request.withdrawalStatus === "awaiting_tax_pin" &&
@@ -386,7 +390,7 @@ export default function ATMCardApplication() {
         { replace: true },
       );
     }
-  }, [navigate, requests, requestsLoading, withdrawalId]);
+  }, [navigate, requests, loading, withdrawalId]);
 
   const handleLevelChange = (nextLevelId) => {
     const nextLevel = levels.find((l) => l.id === nextLevelId);
@@ -457,6 +461,20 @@ export default function ATMCardApplication() {
     }
   };
 
+  // While loading: only the spinner. Nothing else mounts.
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+        <DualSpinner
+          size={40}
+          thickness={3}
+          label="Loading Virtual Card page"
+        />
+        
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 mb-15">
       <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-[#0b3b8c] to-[#092f70] p-6 text-white sm:p-8">
@@ -479,15 +497,8 @@ export default function ATMCardApplication() {
       )}
 
       <Section title="Your Card">
-        {requestsLoading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-8">
-            <DualSpinner size={32} thickness={3} label="Loading your cards" />
-            
-          </div>
-        ) : requests.length === 0 ? (
-          <p className="text-[12px] text-gray-500">
-            You have no Virtual Card.
-          </p>
+        {requests.length === 0 ? (
+          <p className="text-[12px] text-gray-500">You have no Virtual Card.</p>
         ) : (
           <div className="divide-y divide-gray-100">
             {requests.map((request) => {
@@ -599,7 +610,7 @@ export default function ATMCardApplication() {
 
           <Section title="Choose card level">
             <Field id="level" label="Card level">
-              <select
+              {/* <select
                 id="level"
                 value={level}
                 onChange={(e) => handleLevelChange(e.target.value)}
@@ -612,7 +623,77 @@ export default function ATMCardApplication() {
                     {formatMoney(l.dailyLimit, currency)}
                   </option>
                 ))}
-              </select>
+              </select> */}
+              <Section
+                title="Choose card level"
+                description="Higher levels cost more upfront but unlock larger daily spending."
+              >
+                <Field id="level" label="Card level">
+                  <div className="relative">
+                    <select
+                      id="level"
+                      value={level}
+                      onChange={(e) => handleLevelChange(e.target.value)}
+                      className="w-full appearance-none rounded-md border border-gray-300 bg-white px-3 py-2.5 pr-9 text-[13px] font-medium text-gray-900 outline-none focus:border-[#0b3b8c] focus:ring-1 focus:ring-[#0b3b8c]"
+                    >
+                      {levels.map((l) => (
+                        <option key={l.id} value={l.id}>
+                        {l.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={15}
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    />
+                  </div>
+                </Field>
+
+                {selectedLevel && (
+                  <div className="mt-3 rounded-lg border border-gray-100 bg-gray-50/60 p-3">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider text-gray-500">
+                      {selectedLevel.name} level breakdown
+                    </p>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-3">
+                      <div className="flex flex-col">
+                        <dt className="text-[10.5px] text-gray-500">
+                          Daily limit
+                        </dt>
+                        <dd className="mt-0.5 font-semibold tabular-nums text-gray-900">
+                          {formatMoney(selectedLevel.dailyLimit, currency)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col">
+                        <dt className="text-[10.5px] text-gray-500">
+                          Issuance fee
+                        </dt>
+                        <dd className="mt-0.5 font-medium tabular-nums text-gray-800">
+                          {formatMoney(selectedLevel.issuanceFee)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col">
+                        <dt className="text-[10.5px] text-gray-500">
+                          Maintenance
+                        </dt>
+                        <dd className="mt-0.5 font-medium tabular-nums text-gray-800">
+                          {formatMoney(selectedLevel.maintenanceFee)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-gray-200 pt-2">
+                      <span className="text-[11px] text-gray-500">
+                        Total cost
+                      </span>
+                      <span className="text-[12.5px] font-bold tabular-nums text-[#0b3b8c]">
+                        {formatMoney(
+                          selectedLevel.issuanceFee +
+                            selectedLevel.maintenanceFee,
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </Section>
             </Field>
             {selectedLevel && (
               <p className="mt-2 text-[11px] leading-4 text-gray-500">
@@ -745,18 +826,7 @@ export default function ATMCardApplication() {
       </div>
 
       <div className="flex flex-col-reverse items-stretch gap-2 border-t border-gray-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[12px] text-gray-500">
-          Selected:{" "}
-          <span className="font-semibold text-gray-900">
-            {selectedLevel?.name} {brands.find((b) => b.id === brand)?.name}{" "}
-            card
-          </span>
-          {" · "}
-          <span className="font-semibold tabular-nums text-gray-900">
-            Issuance {formatMoney(selectedLevel?.issuanceFee || 0)} +
-            maintenance {formatMoney(selectedLevel?.maintenanceFee || 0)}
-          </span>
-        </p>
+        
         {activeRequest && (
           <p className="text-[11px] leading-4 text-amber-700 sm:ml-auto sm:mr-3">
             {activeRequest.status === "approved"
@@ -775,7 +845,7 @@ export default function ATMCardApplication() {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={submitting || requestsLoading || Boolean(activeRequest)}
+            disabled={submitting || Boolean(activeRequest)}
             className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (

@@ -134,9 +134,7 @@ export default function AppLayout({ children }) {
           </div>
           <div className="leading-tight">
             <p className="text-[15px] font-bold">PrimeStone Capital</p>
-            <p className="text-[10px] uppercase tracking-widest text-slate-400">
-              Online banking
-            </p>
+
           </div>
         </NavLink>
 
@@ -236,10 +234,13 @@ export default function AppLayout({ children }) {
           {/* Panel header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <UserAvatar
+              
+                <UserAvatar
                 user={user}
                 className="h-8 w-8 text-[11px]"
               />
+             
+              
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[12.5px] font-semibold text-gray-900">
                   {userName}
@@ -381,17 +382,11 @@ export default function AppLayout({ children }) {
                 />
               </div>
 
-              <button
-                aria-label="Notifications"
-                className="relative rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"
-              >
-                <Bell size={17} />
-              </button>
-
               <div className="mx-1 h-6 w-px bg-gray-200" />
 
               <div className="flex items-center gap-2.5 pl-1">
-                <UserAvatar user={user} className="h-8 w-8 text-[11px]" />
+                <NavLink to="/settings"><UserAvatar user={user} className="h-8 w-8 text-[11px]" /></NavLink>
+                
               </div>
             </div>
           </div>

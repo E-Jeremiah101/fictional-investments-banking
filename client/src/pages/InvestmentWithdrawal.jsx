@@ -45,7 +45,6 @@ export default function InvestmentWithdrawal() {
           thickness={3}
           label="Loading investment balance"
         />
-        <p className="text-sm text-slate-500">Loading your investment…</p>
       </div>
     );
   }

@@ -330,7 +330,6 @@ export default function AdminSupportChat() {
                 thickness={3}
                 label="Loading conversations"
               />
-              <p className="text-xs text-slate-500">Loading conversations…</p>
             </div>
           )}
 

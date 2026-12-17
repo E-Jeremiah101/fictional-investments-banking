@@ -172,9 +172,6 @@ export default function AdminLayout({
           </div>
           <div className="leading-tight">
             <p className="text-[15px] font-bold">PrimeStone Capital</p>
-            <p className="text-[10px] uppercase tracking-widest text-slate-400">
-              Online banking
-            </p>
           </div>
         </NavLink>
 

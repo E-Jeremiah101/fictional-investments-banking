@@ -404,7 +404,7 @@ function LoadingState() {
           thickness={3}
           label="Loading ATM card requests"
         />
-        <p className="text-sm text-slate-500">Loading requests…</p>
+  
       </div>
 
       {/* Skeleton grid keeps the layout stable while data loads */}

@@ -442,7 +442,6 @@ function LoadingState() {
       {/* Centered spinner above the skeleton */}
       <div className="flex flex-col items-center justify-center gap-3 py-6">
         <DualSpinner size={36} thickness={3} label="Loading deposit requests" />
-        <p className="text-sm text-slate-500">Loading requests…</p>
       </div>
 
       {/* Skeleton grid keeps the layout stable while data loads */}

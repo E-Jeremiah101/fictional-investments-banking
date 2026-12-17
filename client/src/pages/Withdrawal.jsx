@@ -316,7 +316,7 @@ export default function Withdrawal({
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <DualSpinner size={40} thickness={3} label="Loading withdrawal page" />
-        <p className="text-sm text-slate-500">Loading your account…</p>
+        
       </div>
     );
   }

@@ -176,7 +176,6 @@ export default function AdminLoans() {
             thickness={3}
             label="Loading loan applications"
           />
-          Loading applications…
         </div>
       ) : applications.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">

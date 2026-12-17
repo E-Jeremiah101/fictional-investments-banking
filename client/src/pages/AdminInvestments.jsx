@@ -171,7 +171,6 @@ export default function AdminInvestments() {
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-3 p-10">
             <DualSpinner size={36} thickness={3} label="Loading investors" />
-            <p className="text-sm text-slate-500">Loading investors…</p>
           </div>
         ) : investors.length === 0 ? (
           <p className="p-6 text-sm text-slate-500">

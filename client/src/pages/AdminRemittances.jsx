@@ -324,7 +324,6 @@ function LoadingState() {
           thickness={3}
           label="Loading remittance requests"
         />
-        <p className="text-[12px] text-slate-500">Loading requests…</p>
       </div>
 
       {/* Skeleton cards to keep layout stable */}
