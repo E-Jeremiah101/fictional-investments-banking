@@ -219,9 +219,7 @@ function Register() {
               </div>
               <div className="leading-tight">
                 <p className="text-sm font-semibold">PrimeStone Capital</p>
-                <p className="text-[10px] uppercase tracking-[0.15em] text-white/60">
-                  Online banking
-                </p>
+    
               </div>
             </Link>
 
@@ -290,9 +288,7 @@ function Register() {
               </div>
               <div className="leading-tight">
                 <p className="text-sm font-semibold">PrimeStone Capital</p>
-                <p className="text-[10px] uppercase tracking-widest text-white/60">
-                  Online banking
-                </p>
+
               </div>
             </Link>
 

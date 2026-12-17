@@ -19,7 +19,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import logo from "../assets/PrimeStoneNoBg.png"
+import logo from "../assets/PrimeStoneNoBg.png";
 
 // ---------- Directional scroll-reveal hook ----------
 function useInView(options = { threshold: 0.15, once: true }) {
@@ -169,14 +169,6 @@ export default function LandingPage() {
             className="flex items-center gap-3 px-3 py-5 transition "
             aria-label="Go to dashboard"
           >
-            {/* px-4 to 2 8-4 and 6to3 */}
-            {/* <div className="flex h-12 w-12 items-center justify-center rounded-xl overflow-hidden">
-              <img
-                src={logo}
-                alt="PrimeStone Capital"
-                className="h-full w-full object-contain p-1.5"
-              />
-            </div> */}
             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/10 backdrop-blur-sm">
               <img
                 src={logo}
@@ -190,9 +182,6 @@ export default function LandingPage() {
               text-slate-300 font-bold"
               >
                 PrimeStone Capital
-              </p>
-              <p className="text-[10px] uppercase tracking-widest text-slate-400">
-                Online banking
               </p>
             </div>
           </Link>
@@ -308,7 +297,7 @@ export default function LandingPage() {
             <div>
               <Reveal dir="left" delay={120}>
                 <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-5xl lg:text-6xl">
-                  A modern bank built
+                  A modern asset platform built
                   <br />
                   for considered
                   <br />
@@ -320,8 +309,8 @@ export default function LandingPage() {
 
               <Reveal dir="left" delay={220}>
                 <p className="mt-6 max-w-xl text-[15px] leading-7 text-slate-300 md:text-base">
-                  PrimeStone Capital is a banking system for individuals who
-                  want their money handled with clarity. Everyday banking,
+                  PrimeStone Capital is an asset platform for individuals who
+                  want their money handled with clarity. Everyday accounts,
                   curated investment portfolios, and dedicated advisory built
                   around your objectives
                 </p>
@@ -366,91 +355,6 @@ export default function LandingPage() {
                 </div>
               </Reveal>
             </div>
-
-            {/* Portfolio card */}
-            {/* <Reveal dir="right" delay={300} distance={40}>
-              <div className="relative">
-                <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-blue-500/30 via-transparent to-emerald-500/20 blur-2xl" />
-                <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-xl">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10.5px] font-semibold uppercase tracking-wider text-blue-200">
-                        Portfolio value
-                      </p>
-                      <p className="mt-1.5 text-3xl font-bold tracking-tight text-white tabular-nums">
-                        $248,390.12
-                      </p>
-                      <p className="mt-1 text-[10.5px] text-slate-400">
-                        As of 12 Nov 2026 · 09:41 GMT
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-300">
-                      <TrendingUp size={11} />
-                      +18.42%
-                    </div>
-                  </div>
-
-                  <div className="mt-5 h-24">
-                    <svg
-                      viewBox="0 0 400 100"
-                      preserveAspectRatio="none"
-                      className="h-full w-full"
-                    >
-                      <defs>
-                        <linearGradient
-                          id="heroFill"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="0%"
-                            stopColor="#34d399"
-                            stopOpacity="0.35"
-                          />
-                          <stop
-                            offset="100%"
-                            stopColor="#34d399"
-                            stopOpacity="0"
-                          />
-                        </linearGradient>
-                      </defs>
-                      <polygon
-                        points="0,100 0,70 40,65 80,55 120,60 160,45 200,50 240,30 280,35 320,20 360,25 400,10 400,100"
-                        fill="url(#heroFill)"
-                      />
-                      <polyline
-                        points="0,70 40,65 80,55 120,60 160,45 200,50 240,30 280,35 320,20 360,25 400,10"
-                        fill="none"
-                        stroke="#34d399"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-3 gap-3 border-t border-white/10 pt-4">
-                    {[
-                      { l: "YTD return", v: "+$38,290" },
-                      { l: "Risk", v: "Balanced" },
-                      { l: "Allocation", v: "12 assets" },
-                    ].map((row) => (
-                      <div key={row.l}>
-                        <p className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
-                          {row.l}
-                        </p>
-                        <p className="mt-1 text-[13px] font-semibold tabular-nums text-white">
-                          {row.v}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </Reveal> */}
-
             <PortfolioCard />
           </div>
         </div>
@@ -562,10 +466,10 @@ export default function LandingPage() {
               </Reveal>
               <Reveal dir="right" delay={160}>
                 <p className="mt-4 max-w-lg text-[15px] leading-7 text-slate-600">
-                  PrimeStone Capital pairs the rigor of an investment bank with
-                  the accessibility of modern digital wealth. Every client works
-                  with a dedicated advisor and has full visibility into their
-                  portfolio at all times.
+                  PrimeStone Capital pairs the rigor of an institutional
+                  investment desk with the accessibility of modern digital
+                  wealth. Every client works with a dedicated advisor and has
+                  full visibility into their portfolio at all times.
                 </p>
               </Reveal>
 
@@ -1036,8 +940,8 @@ export default function LandingPage() {
                 </div>
               </div>
               <p className="mt-4 text-[12px] leading-5 text-slate-400">
-                A modern bank with a considered approach to capital. Built on
-                discipline, transparency, and long-term relationships.
+                A modern asset platform with a considered approach to capital.
+                Built on discipline, transparency, and long-term relationships.
               </p>
             </div>
 
