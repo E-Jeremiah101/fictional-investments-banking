@@ -8,6 +8,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import {
   adjustAdminUserBalance,
@@ -87,13 +88,10 @@ export default function AdminUsers() {
   const [transactionDate, setTransactionDate] = useState(() =>
     getLocalDateTime(),
   );
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [pendingDeactivation, setPendingDeactivation] = useState(null);
 
   const loadUsers = useCallback(async (requestedPage = 1) => {
     setLoading(true);
-    setError("");
 
     try {
       const response = await getAdminUsers(requestedPage);
@@ -107,7 +105,7 @@ export default function AdminUsers() {
           : response.users?.[0]?.id || "",
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to load the customer directory.",
       );
     } finally {
@@ -126,7 +124,6 @@ export default function AdminUsers() {
     }
 
     let active = true;
-    setError("");
 
     getAdminUserDetails(selectedId)
       .then((response) => {
@@ -135,7 +132,7 @@ export default function AdminUsers() {
       .catch((err) => {
         if (active) {
           setSelectedUser(null);
-          setError(
+          toast.error(
             err.response?.data?.message || "Unable to load customer details.",
           );
         }
@@ -159,8 +156,6 @@ export default function AdminUsers() {
 
   const openUserModal = (user) => {
     setSelectedId(user.id);
-    setNotice("");
-    setError("");
     setDirection("credit");
     setAmount("");
     setReceiptDetails(emptyReceiptDetails("credit"));
@@ -187,8 +182,6 @@ export default function AdminUsers() {
     if (!selectedUser?.id) return;
 
     setSubmitting(true);
-    setError("");
-    setNotice("");
 
     try {
       const response = await adjustAdminUserBalance(selectedUser.id, {
@@ -197,13 +190,13 @@ export default function AdminUsers() {
         ...receiptDetails,
         transactionDate: new Date(transactionDate).toISOString(),
       });
-      setNotice(response.message);
+      toast.success(response.message || "Balance adjustment recorded.");
       setAmount("");
       setReceiptDetails(emptyReceiptDetails(direction));
       setTransactionDate(getLocalDateTime());
       await refreshSelectedUser();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to record the balance change.",
       );
     } finally {
@@ -219,15 +212,13 @@ export default function AdminUsers() {
   const confirmDeactivation = async () => {
     if (!pendingDeactivation?.id) return;
     setSubmitting(true);
-    setError("");
-    setNotice("");
 
     try {
       const response = await deactivateAdminUser(pendingDeactivation.id);
-      setNotice(response.message);
+      toast.success(response.message || "Customer access deactivated.");
       await refreshSelectedUser();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to deactivate customer access.",
       );
     } finally {
@@ -270,23 +261,6 @@ export default function AdminUsers() {
           </div>
         </section>
 
-        {error && !isModalOpen && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
-        {notice && !isModalOpen && (
-          <div
-            role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-          >
-            {notice}
-          </div>
-        )}
-
         <section className="space-y-4">
           <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5">
             <div>
@@ -304,7 +278,6 @@ export default function AdminUsers() {
             {loading ? (
               <div className="flex flex-col items-center justify-center gap-3 p-10">
                 <DualSpinner size={36} thickness={3} label="Loading users" />
-                <p className="text-sm text-slate-500">Loading users…</p>
               </div>
             ) : users.length === 0 ? (
               <p className="p-6 text-sm text-slate-500">No users found.</p>
@@ -418,23 +391,6 @@ export default function AdminUsers() {
             </div>
 
             <div className="space-y-6 p-5">
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-                >
-                  {error}
-                </div>
-              )}
-              {notice && (
-                <div
-                  role="status"
-                  className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-                >
-                  {notice}
-                </div>
-              )}
-
               {selectedUser ? (
                 <>
                   <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -487,7 +443,6 @@ export default function AdminUsers() {
                           {formatDate(selectedUser.createdAt)}
                         </p>
                       </div>
-
                     </div>
 
                     <div className="mt-6 border-t border-slate-100 pt-5">
@@ -663,9 +618,6 @@ export default function AdminUsers() {
                     thickness={3}
                     label="Loading customer details"
                   />
-                  <p className="text-sm text-slate-500">
-                    Loading customer details…
-                  </p>
                 </div>
               )}
             </div>

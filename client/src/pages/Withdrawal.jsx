@@ -3,12 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   Building2,
   Wallet,
-  AlertCircle,
   ChevronDown,
   Eye,
   EyeOff,
   Info,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import {
   createInvestmentProfitWithdrawal,
@@ -86,7 +86,6 @@ export default function Withdrawal({
   const [walletAddress, setWalletAddress] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
   const [activityRefreshKey, setActivityRefreshKey] = useState(0);
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +111,7 @@ export default function Withdrawal({
       const response = await getMyWithdrawalRequests();
       setWithdrawals(response.withdrawals || []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to check your withdrawal activity.",
       );
@@ -140,7 +139,7 @@ export default function Withdrawal({
           if (!cancelled) setInvestment(summary);
         } catch (err) {
           if (!cancelled) {
-            setError(
+            toast.error(
               err.response?.data?.message ||
                 "Unable to load available investment profit.",
             );
@@ -152,7 +151,7 @@ export default function Withdrawal({
         if (!cancelled) setWithdrawals(response.withdrawals || []);
       } catch (err) {
         if (!cancelled) {
-          setError(
+          toast.error(
             err.response?.data?.message ||
               "Unable to check your withdrawal activity.",
           );
@@ -189,19 +188,20 @@ export default function Withdrawal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
 
     const numericAmount = Number(amount);
     if (!numericAmount || numericAmount <= 0) {
-      return setError("Please enter a valid withdrawal amount.");
+      toast.error("Please enter a valid withdrawal amount.");
+      return;
     }
 
     if (numericAmount > balance) {
-      return setError(
+      toast.error(
         investmentMode
           ? `Insufficient balance. Your available investment profit is ${formatMoney(balance, currency)}.`
           : `Insufficient balance. Your available balance is ${formatMoney(balance, currency)}.`,
       );
+      return;
     }
 
     if (method === "bank_transfer") {
@@ -209,14 +209,17 @@ export default function Withdrawal({
         bankChoice === otherBankOption ? bankName.trim() : bankChoice;
 
       if (!selectedBankName || !bankAccountName.trim() || !recipientCountry) {
-        return setError("Please complete your bank details.");
+        toast.error("Please complete your bank details.");
+        return;
       }
       if (recipientCountry === "US") {
         if (!/^\d{4,17}$/.test(bankAccountNumber.trim())) {
-          return setError("Enter a valid US bank account number.");
+          toast.error("Enter a valid US bank account number.");
+          return;
         }
         if (!isValidUsRoutingNumber(bankRoutingNumber.trim())) {
-          return setError("Enter a valid 9-digit US routing number.");
+          toast.error("Enter a valid 9-digit US routing number.");
+          return;
         }
       } else if (ibanCountryCodes.has(recipientCountry)) {
         if (
@@ -225,7 +228,8 @@ export default function Withdrawal({
             bankSwiftBic.trim().toUpperCase(),
           )
         ) {
-          return setError("Enter the recipient IBAN and SWIFT/BIC.");
+          toast.error("Enter the recipient IBAN and SWIFT/BIC.");
+          return;
         }
       } else if (
         !/^[A-Za-z0-9][A-Za-z0-9 .-]{2,33}$/.test(bankAccountNumber.trim()) ||
@@ -233,15 +237,15 @@ export default function Withdrawal({
           bankSwiftBic.trim().toUpperCase(),
         )
       ) {
-        return setError("Enter the recipient account number and SWIFT/BIC.");
+        toast.error("Enter the recipient account number and SWIFT/BIC.");
+        return;
       }
     }
 
     if (method === "crypto") {
       if (!asset || !network || !walletAddress.trim()) {
-        return setError(
-          "Please complete your cryptocurrency withdrawal details.",
-        );
+        toast.error("Please complete your cryptocurrency withdrawal details.");
+        return;
       }
     }
 
@@ -281,6 +285,7 @@ export default function Withdrawal({
           "The withdrawal request was created, but its reference was not returned.",
         );
       }
+      toast.success(response.message || "Withdrawal request submitted.");
       setWithdrawals((current) => [
         withdrawal,
         ...current.filter((item) => item.id !== withdrawalId),
@@ -298,7 +303,7 @@ export default function Withdrawal({
         onInvestmentSubmitted?.();
       }
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           err.message ||
           "Unable to submit your withdrawal request.",
@@ -316,7 +321,6 @@ export default function Withdrawal({
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <DualSpinner size={40} thickness={3} label="Loading withdrawal page" />
-        
       </div>
     );
   }
@@ -325,7 +329,7 @@ export default function Withdrawal({
     <div className="space-y-6 mb-15">
       {activeWithdrawal && (
         <h1 className="text-yellow-500">
-          You already have a withdrawal in progress.
+          You have a withdrawal in progress.
         </h1>
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -341,19 +345,6 @@ export default function Withdrawal({
           </div>
 
           <div className="px-6 py-5">
-            {error && (
-              <div
-                role="alert"
-                className="mb-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] text-red-800"
-              >
-                <AlertCircle
-                  size={15}
-                  className="mt-0.5 shrink-0 text-red-600"
-                />
-                <span>{error}</span>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Amount */}
               <div>

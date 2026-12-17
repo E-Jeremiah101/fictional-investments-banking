@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import {  useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   loanDurations,
   loanFacilities,
@@ -95,8 +96,6 @@ export default function LoanApplication() {
   const [applications, setApplications] = useState([]);
   const [loadingApplications, setLoadingApplications] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -106,7 +105,7 @@ export default function LoanApplication() {
       })
       .catch((requestError) => {
         if (active) {
-          setError(
+          toast.error(
             requestError.response?.data?.message ||
               "Unable to load your loan application history.",
           );
@@ -154,8 +153,6 @@ export default function LoanApplication() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
-    setSuccess("");
 
     const idError = validateFile(governmentIdFile);
     const frontError = validateFile(atmFrontFile);
@@ -167,7 +164,7 @@ export default function LoanApplication() {
         atmFront: frontError || "",
         atmBack: backError || "",
       });
-      setError("Upload all three required images to continue.");
+      toast.error("Upload all three required images to continue.");
       return;
     }
 
@@ -187,7 +184,7 @@ export default function LoanApplication() {
 
       const response = await createLoanApplication(payload);
       setApplications((current) => [response.application, ...current]);
-      setSuccess(response.message || "Your loan application was submitted.");
+      toast.success(response.message || "Your loan application was submitted.");
 
       setForm(emptyForm);
       setGovernmentIdFile(null);
@@ -198,7 +195,7 @@ export default function LoanApplication() {
       if (atmFrontInputRef.current) atmFrontInputRef.current.value = "";
       if (atmBackInputRef.current) atmBackInputRef.current.value = "";
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError.response?.data?.message ||
           "Unable to submit your loan application.",
       );
@@ -236,33 +233,6 @@ export default function LoanApplication() {
       </div>
 
       <div className="mx-auto max-w-3xl px-1 py-8 sm:px-6 sm:py-10 ">
-        {error && (
-          <div
-            role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-          >
-            <AlertCircle
-              size={16}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <p>{error}</p>
-          </div>
-        )}
-        {success && (
-          <div
-            role="status"
-            className="mb-5 flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          >
-            <CheckCircle2
-              size={16}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <p>{success}</p>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit}>
           <fieldset disabled={submitting} className="space-y-6">
             {/* 01 — Loan details */}
@@ -616,7 +586,7 @@ export default function LoanApplication() {
                     </p>
                   </div>
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       statusStyles[application.status] || statusStyles.pending
                     }`}
                   >
@@ -767,7 +737,7 @@ function UploadSlot({
             </div>
             <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
               <CheckCircle2 size={13} aria-hidden="true" />
-              Uploaded — click to replace
+              Uploaded
             </p>
           </>
         )}

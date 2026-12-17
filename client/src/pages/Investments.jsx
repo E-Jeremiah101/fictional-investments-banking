@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Zap,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   getMyInvestments,
   requestTradingActivation,
@@ -36,7 +37,6 @@ export default function Investments() {
   const [prices, setPrices] = useState(initialPrices);
   const [loading, setLoading] = useState(true);
   const [activating, setActivating] = useState(false);
-  const [error, setError] = useState("");
   const [showActivationModal, setShowActivationModal] = useState(false);
 
   useEffect(() => {
@@ -44,14 +44,11 @@ export default function Investments() {
     const loadInvestment = () =>
       getMyInvestments()
         .then((data) => {
-          if (active) {
-            setInvestment(data);
-            setError("");
-          }
+          if (active) setInvestment(data);
         })
         .catch((err) => {
           if (active) {
-            setError(
+            toast.error(
               err.response?.data?.message ||
                 "Unable to load your investment information.",
             );
@@ -101,13 +98,12 @@ export default function Investments() {
 
   const handleContinueToDeposit = async () => {
     setActivating(true);
-    setError("");
     try {
       await requestTradingActivation();
       setShowActivationModal(false);
       navigate("/deposit?purpose=trading_activation&amount=300");
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to start trading activation.",
       );
     } finally {
@@ -145,13 +141,6 @@ export default function Investments() {
           )}
         </div>
       </div>
-
-      {error && (
-        <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5">
-          <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-600" />
-          <p className="text-[12px] leading-5 text-rose-800">{error}</p>
-        </div>
-      )}
 
       {/* Hero: portfolio + activation banner side-by-side */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -398,7 +387,6 @@ export default function Investments() {
           onClose={() => !activating && setShowActivationModal(false)}
           onContinue={handleContinueToDeposit}
           activating={activating}
-          error={error}
         />
       )}
 
@@ -472,7 +460,7 @@ function StatusPill({ status }) {
   );
 }
 
-function ActivationModal({ onClose, onContinue, activating, error }) {
+function ActivationModal({ onClose, onContinue, activating }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4 backdrop-blur-sm"
@@ -510,15 +498,6 @@ function ActivationModal({ onClose, onContinue, activating, error }) {
         </div>
 
         <div className="space-y-4 px-6 py-5">
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] text-red-800"
-            >
-              <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-600" />
-              <span>{error}</span>
-            </div>
-          )}
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-center">
             <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
               Activation fee

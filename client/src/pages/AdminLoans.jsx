@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   Clock3,
   CreditCard,
@@ -8,6 +7,7 @@ import {
   IdCard,
   XCircle,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   getLoanApplicationImage,
   getPendingLoanApplications,
@@ -79,17 +79,14 @@ export default function AdminLoans() {
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
   const [openingId, setOpeningId] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const loadApplications = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const response = await getPendingLoanApplications();
       setApplications(response.applications || []);
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError.response?.data?.message ||
           "Unable to load pending loan applications.",
       );
@@ -104,8 +101,6 @@ export default function AdminLoans() {
 
   const handleReview = async (application, decision) => {
     setReviewingId(application.id);
-    setError("");
-    setNotice("");
 
     try {
       const response = await reviewLoanApplication(application.id, {
@@ -114,9 +109,12 @@ export default function AdminLoans() {
       setApplications((current) =>
         current.filter((item) => item.id !== application.id),
       );
-      setNotice(response.message);
+      toast.success(
+        response.message ||
+          `Loan application ${decision === "approve" ? "approved" : "rejected"}.`,
+      );
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError.response?.data?.message ||
           "Unable to review this loan application.",
       );
@@ -128,18 +126,17 @@ export default function AdminLoans() {
   // Fetch the stored public URL for one of the three uploaded images, then open it.
   const handleViewImage = async (application, field) => {
     setOpeningId(`${application.id}-${field}`);
-    setError("");
 
     try {
       const { url } = await getLoanApplicationImage(application.id, field);
       const opened = window.open(url, "_blank", "noopener,noreferrer");
       if (!opened) {
-        setError(
+        toast.error(
           "Your browser blocked the popup. Allow popups to view the image.",
         );
       }
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError.response?.data?.message ||
           "Unable to open the uploaded image.",
       );
@@ -150,25 +147,6 @@ export default function AdminLoans() {
 
   return (
     <div className="space-y-6">
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-        >
-          <AlertCircle size={17} className="mt-0.5 shrink-0" />
-          <p>{error}</p>
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-        >
-          <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
-          <p>{notice}</p>
-        </div>
-      )}
-
       {loading ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
           <DualSpinner
@@ -183,9 +161,6 @@ export default function AdminLoans() {
           <h2 className="mt-3 text-sm font-bold text-slate-900">
             No pending loan applications
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            New applications will appear here for review.
-          </p>
         </div>
       ) : (
         <ul className="space-y-4">

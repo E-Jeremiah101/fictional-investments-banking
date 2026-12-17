@@ -327,10 +327,10 @@ function Dashboard() {
       onClick: () => navigate("/deposit"),
     },
     {
-      title: "History",
+      title: "Transactions",
       icon: History,
       iconColor: "bg-[#0b3b8c] text-white",
-      onClick: () => setActivePage("history"),
+      onClick: () => setActivePage("transactions"),
     },
     {
       title: "Wallet",
@@ -469,7 +469,7 @@ function Dashboard() {
 
                 <button
                   type="button"
-                  onClick={() => setActivePage("history")}
+                  onClick={() => setActivePage("transactions")}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98]"
                 >
                   View all
@@ -493,17 +493,11 @@ function Dashboard() {
       )}
 
       {/* Full transaction history */}
-      {activePage === "history" && (
+      {activePage === "transactions" && (
         <section className="space-y-4">
           <div className="sticky top-0 z-10 space-y-3 rounded-2xl bg-white/95 p-4 backdrop-blur">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Transaction History
-              </h3>
-              <span className="text-xs text-slate-500">
-                {visibleTransactions.length} record
-                {visibleTransactions.length === 1 ? "" : "s"}
-              </span>
+
             </div>
 
             <div className="relative">
@@ -812,7 +806,6 @@ function TransactionList({
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-4 py-12">
         <DualSpinner size={32} thickness={3} label="Loading transactions" />
-        <p className="text-sm text-slate-500">Loading transactions…</p>
       </div>
     );
   }

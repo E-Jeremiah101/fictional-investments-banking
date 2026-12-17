@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import toast from "react-hot-toast";
 import { getMyInvestments } from "../services/investmentService.js";
 import Withdrawal from "./Withdrawal.jsx";
 import DualSpinner from "../components/DualSpinner";
@@ -14,15 +14,13 @@ const formatMoney = (amount) =>
 export default function InvestmentWithdrawal() {
   const [investment, setInvestment] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   const loadInvestment = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       setInvestment(await getMyInvestments());
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load your demo investment balance.",
       );
@@ -49,31 +47,16 @@ export default function InvestmentWithdrawal() {
     );
   }
 
-  // Error before data: show error only — don't mount Withdrawal with no data.
-  if (error && !investment) {
+  if (!investment) {
     return (
-      <div
-        role="alert"
-        className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-      >
-        <AlertCircle size={16} className="mt-0.5 shrink-0" />
-        {error}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+        Investment balance is unavailable right now. Please refresh.
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-        >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
-          {error}
-        </div>
-      )}
-
       <section className="rounded-xl border border-slate-200 bg-white p-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">

@@ -41,7 +41,7 @@ const navigation = [
   { label: "Cards", to: "/cards", icon: CreditCard },
   { label: "Settings", to: "/settings", icon: Settings },
   {
-    label: "History",
+    label: "Transactions",
     to: "/dashboard?tab=history",
     icon: History,
   },

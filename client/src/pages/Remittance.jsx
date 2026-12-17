@@ -14,12 +14,12 @@ import {
   FileText,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import {
   getMyRemittanceRequests,
   submitRemittanceEvidence,
 } from "../services/remittanceService";
-
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat("en-US", {
@@ -59,7 +59,6 @@ const statusMeta = {
     icon: BadgeCheck,
   },
 };
-
 
 function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
   const inputRef = useRef(null);
@@ -149,7 +148,6 @@ function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
             <p className="text-[13px] font-semibold text-gray-900">
               {dragging ? "Drop to upload" : "Click to upload or drag & drop"}
             </p>
-
           </div>
           <input
             ref={inputRef}
@@ -205,8 +203,6 @@ function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
   );
 }
 
-
-
 export default function Remittance() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -220,14 +216,11 @@ export default function Remittance() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     const fetchRequests = async () => {
       try {
         setLoading(true);
-        setError("");
         const response = await getMyRemittanceRequests();
         const remittanceRequests =
           response.requests || response.remittances || [];
@@ -241,12 +234,14 @@ export default function Remittance() {
               return String(linkedWithdrawalId) === withdrawalId;
             })
           : null;
-        const pendingRequest = linkedRequest || remittanceRequests.find(
-          (request) => request.status === "awaiting_payment",
-        );
+        const pendingRequest =
+          linkedRequest ||
+          remittanceRequests.find(
+            (request) => request.status === "awaiting_payment",
+          );
         if (pendingRequest) setSelectedId(pendingRequest._id);
       } catch (err) {
-        setError(
+        toast.error(
           err.response?.data?.message ||
             "Unable to load your remittance requests.",
         );
@@ -257,11 +252,12 @@ export default function Remittance() {
     fetchRequests();
   }, [withdrawalId]);
 
+  // Show a one-time toast when redirected here after Tax PIN verification.
   useEffect(() => {
-    if (!success) return;
-    const t = window.setTimeout(() => setSuccess(""), 5000);
-    return () => window.clearTimeout(t);
-  }, [success]);
+    if (taxPinVerified) {
+      toast.success("Tax PIN verified successfully.");
+    }
+  }, [taxPinVerified]);
 
   const selectedRequest = useMemo(
     () => requests.find((request) => request._id === selectedId),
@@ -273,12 +269,10 @@ export default function Remittance() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
     setReceiptError("");
 
     if (!selectedId) {
-      setError("No eligible remittance request was selected.");
+      toast.error("No eligible remittance request was selected.");
       return;
     }
     if (!receipt) {
@@ -297,9 +291,8 @@ export default function Remittance() {
     try {
       setSubmitting(true);
       const response = await submitRemittanceEvidence(selectedId, receipt);
-      setSuccess(
-        response.message ||
-          "Your receipt has been submitted for review.",
+      toast.success(
+        response.message || "Your receipt has been submitted for review.",
       );
       setRequests((previous) =>
         previous.map((request) =>
@@ -310,9 +303,7 @@ export default function Remittance() {
       );
       setReceipt(null);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to submit receipt.",
-      );
+      toast.error(err.response?.data?.message || "Unable to submit receipt.");
     } finally {
       setSubmitting(false);
     }
@@ -320,47 +311,6 @@ export default function Remittance() {
 
   return (
     <div className="space-y-6">
-
-    
-
-      {success && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5"
-        >
-          <CheckCircle2
-            size={15}
-            className="mt-0.5 shrink-0 text-emerald-600"
-          />
-          <p className="text-[12px] leading-5 text-emerald-900">{success}</p>
-        </div>
-      )}
-
-      {taxPinVerified && !success && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5"
-        >
-          <CheckCircle2
-            size={15}
-            className="mt-0.5 shrink-0 text-emerald-600"
-          />
-          <p className="text-[12px] leading-5 text-emerald-900">
-            Tax PIN verified successfully.
-          </p>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5"
-        >
-          <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-600" />
-          <p className="text-[12px] leading-5 text-rose-800">{error}</p>
-        </div>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Main card */}
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -459,7 +409,6 @@ export default function Remittance() {
                       );
                     })}
                   </div>
-
                 </div>
 
                 {/* Selected request details */}
@@ -520,11 +469,9 @@ export default function Remittance() {
                             disabled={submitting || !receipt}
                             className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                           >
-                            {submitting ? (
-                              "Submitting…"
-                            ) : (
-                              "Submit payment receipt"
-                            )}
+                            {submitting
+                              ? "Submitting…"
+                              : "Submit payment receipt"}
                           </button>
                         </div>
                       </form>
@@ -539,7 +486,9 @@ export default function Remittance() {
                             Awaiting review
                           </p>
                           <p className="mt-0.5 text-[11.5px] leading-5 text-blue-800">
-                            Your payment receipt has been submitted. Management must review it before this withdrawal can be completed.
+                            Your payment receipt has been submitted. Management
+                            must review it before this withdrawal can be
+                            completed.
                           </p>
                         </div>
                       </div>
@@ -554,8 +503,7 @@ export default function Remittance() {
                             Status: {selectedRequest.status.replace(/_/g, " ")}
                           </p>
                           <p className="mt-0.5 text-[11.5px] leading-5 text-gray-600">
-                            Check your dashboard for the latest
-                            status.
+                            Check your dashboard for the latest status.
                           </p>
                         </div>
                       </div>
@@ -566,7 +514,6 @@ export default function Remittance() {
             )}
           </div>
         </div>
-        
       </div>
     </div>
   );

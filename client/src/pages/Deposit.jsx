@@ -4,7 +4,6 @@ import {
   Clock3,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Receipt,
   ChevronDown,
   Eye,
@@ -18,6 +17,8 @@ import {
   FileText,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
+
 import {
   createDepositRequest,
   getMyDepositRequests,
@@ -88,8 +89,6 @@ export default function Deposit() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [copiedField, setCopiedField] = useState(null);
   const [receiptError, setReceiptError] = useState("");
 
@@ -111,7 +110,7 @@ export default function Deposit() {
       const response = await getMyDepositRequests();
       setRequests(response.deposits ?? []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to load your deposit requests.",
       );
     } finally {
@@ -130,7 +129,7 @@ export default function Deposit() {
           })
           .catch((err) => {
             if (active) {
-              setError(
+              toast.error(
                 err.response?.data?.message ||
                   "Unable to load your deposit requests.",
               );
@@ -142,7 +141,7 @@ export default function Deposit() {
           })
           .catch((err) => {
             if (active) {
-              setError(
+              toast.error(
                 err.response?.data?.message ||
                   "Unable to load your account information.",
               );
@@ -154,7 +153,7 @@ export default function Deposit() {
           })
           .catch((err) => {
             if (active) {
-              setError(
+              toast.error(
                 err.response?.data?.message ||
                   "Unable to load payment instructions.",
               );
@@ -173,7 +172,7 @@ export default function Deposit() {
 
   const copyText = async (text, fieldKey) => {
     if (!text) {
-      setError("No value available to copy.");
+      toast.error("No value available to copy.");
       return;
     }
     try {
@@ -184,39 +183,37 @@ export default function Deposit() {
       }, 2000);
     } catch (copyError) {
       console.error("Copy failed:", copyError);
-      setError("Unable to copy. Please copy the value manually.");
+      toast.error("Unable to copy. Please copy the value manually.");
     }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
-    setSuccess("");
     setCopiedField(null);
     setReceiptError("");
 
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError("Enter a valid deposit amount.");
+      toast.error("Enter a valid deposit amount.");
       return;
     }
     if (isActivationDeposit && numericAmount !== 300) {
-      setError("Trading activation requires a deposit of exactly $300.");
+      toast.error("Trading activation requires a deposit of exactly $300.");
       return;
     }
     if (!senderName.trim()) {
-      setError("Enter the sender's name.");
+      toast.error("Enter the sender's name.");
       return;
     }
     if (
       method === "bank_transfer" &&
       (!senderBankName.trim() || !senderAccountNumber.trim())
     ) {
-      setError("Enter the sender's bank name and account number.");
+      toast.error("Enter the sender's bank name and account number.");
       return;
     }
     if (method === "crypto" && (!asset.trim() || !network.trim())) {
-      setError("Enter the crypto asset and network.");
+      toast.error("Enter the crypto asset and network.");
       return;
     }
     if (
@@ -224,15 +221,15 @@ export default function Deposit() {
       !senderWalletName.trim() &&
       !senderWalletAddress.trim()
     ) {
-      setError("Enter the sender's wallet name or wallet address.");
+      toast.error("Enter the sender's wallet name or wallet address.");
       return;
     }
     if (!receipt) {
-      setError("Upload a payment receipt image or PDF for admin review.");
+      toast.error("Upload a payment receipt image or PDF for admin review.");
       return;
     }
     if (receipt.size > MAX_FILE_BYTES) {
-      setError("Receipt file must be 5 MB or smaller.");
+      toast.error("Receipt file must be 5 MB or smaller.");
       return;
     }
 
@@ -263,7 +260,7 @@ export default function Deposit() {
       };
 
       const response = await createDepositRequest(payload);
-      setSuccess(
+      toast.success(
         response.message ||
           "Your deposit request has been submitted for review.",
       );
@@ -277,7 +274,7 @@ export default function Deposit() {
       setReceipt(null);
       await loadRequests();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to submit your deposit request.",
       );
     } finally {
@@ -293,7 +290,6 @@ export default function Deposit() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <DualSpinner size={40} thickness={3} label="Loading deposit page" />
-        
       </div>
     );
   }
@@ -316,32 +312,6 @@ export default function Deposit() {
           </div>
 
           <div className="px-6 py-5">
-            {error && (
-              <div
-                role="alert"
-                className="mb-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] text-red-800"
-              >
-                <AlertCircle
-                  size={15}
-                  className="mt-0.5 shrink-0 text-red-600"
-                />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {success && (
-              <div
-                role="status"
-                className="mb-5 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[12.5px] text-emerald-800"
-              >
-                <CheckCircle2
-                  size={15}
-                  className="mt-0.5 shrink-0 text-emerald-600"
-                />
-                <span>{success}</span>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label
@@ -893,7 +863,7 @@ function ReceiptUploader({ receipt, setReceipt, error, setError }) {
 
       {error && (
         <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-red-700">
-          <AlertCircle size={13} />
+          <AlertTriangle size={13} />
           {error}
         </p>
       )}

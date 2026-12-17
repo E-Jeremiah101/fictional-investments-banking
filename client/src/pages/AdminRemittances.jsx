@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   ClipboardCheck,
   UserRound,
   Wallet,
   Clock3,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import PaymentReceipt from "../components/PaymentReceipt";
 import {
@@ -36,19 +36,16 @@ export default function AdminRemittances() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [pendingReview, setPendingReview] = useState(null);
 
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      setError("");
 
       const response = await getPendingRemittanceRequests();
       setRequests(response.requests || response.remittances || []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load pending remittance requests.",
       );
@@ -62,8 +59,6 @@ export default function AdminRemittances() {
   }, []);
 
   const handleReview = (requestId, decision, withdrawalType) => {
-    setError("");
-    setSuccess("");
     setPendingReview({ requestId, decision, withdrawalType });
   };
 
@@ -77,7 +72,7 @@ export default function AdminRemittances() {
         decision,
       });
 
-      setSuccess(
+      toast.success(
         response.message ||
           `Simulation request ${decision === "approve" ? "approved" : "rejected"}.`,
       );
@@ -86,7 +81,7 @@ export default function AdminRemittances() {
         previous.filter((request) => request._id !== requestId),
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to review this remittance request.",
       );
@@ -98,23 +93,6 @@ export default function AdminRemittances() {
 
   return (
     <div className="space-y-6">
-      {/* Feedback */}
-      {error && (
-        <div className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5">
-          <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-600" />
-          <p className="text-[12px] leading-5 text-rose-800">{error}</p>
-        </div>
-      )}
-      {success && (
-        <div className="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
-          <CheckCircle2
-            size={15}
-            className="mt-0.5 shrink-0 text-emerald-600"
-          />
-          <p className="text-[12px] leading-5 text-emerald-900">{success}</p>
-        </div>
-      )}
-
       {/* Content */}
       {loading ? (
         <LoadingState />
@@ -357,11 +335,9 @@ function EmptyState() {
         <ClipboardCheck size={22} />
       </div>
       <p className="mt-3 text-[13px] font-semibold text-slate-900">
-        No pending reviews
+        No pending remittance reviews
       </p>
-      <p className="mx-auto mt-1 max-w-sm text-[12px] leading-5 text-slate-500">
-        There are currently no remittance requests awaiting review.
-      </p>
+  
     </div>
   );
 }

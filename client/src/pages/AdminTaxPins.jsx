@@ -7,6 +7,7 @@ import {
   UserRound,
   XCircle,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import {
   generateTaxPin,
@@ -38,19 +39,16 @@ export default function AdminTaxPins() {
   const [generatingId, setGeneratingId] = useState("");
   const [reviewingId, setReviewingId] = useState("");
   const [generatedPin, setGeneratedPin] = useState(null);
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
   const [pendingReview, setPendingReview] = useState(null);
 
   const loadWithdrawals = useCallback(async () => {
     setLoading(true);
-    setError("");
 
     try {
       const response = await getWithdrawalsReadyForTaxPin();
       setWithdrawals(response.withdrawals || []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load withdrawals awaiting Tax PIN generation.",
       );
@@ -64,8 +62,6 @@ export default function AdminTaxPins() {
   }, [loadWithdrawals]);
 
   const handleReview = (withdrawal, action) => {
-    setError("");
-    setNotice("");
     setPendingReview({ withdrawal, action });
   };
 
@@ -73,14 +69,12 @@ export default function AdminTaxPins() {
     if (!pendingReview) return;
     const { withdrawal, action } = pendingReview;
     setReviewingId(withdrawal.id);
-    setError("");
-    setNotice("");
 
     try {
       const response = await reviewTaxPinPayment(withdrawal.taxPin.id, {
         action,
       });
-      setNotice(response.message || "Tax PIN receipt review completed.");
+      toast.success(response.message || "Tax PIN receipt review completed.");
       setWithdrawals((current) =>
         action === "reject"
           ? current.filter((request) => request.id !== withdrawal.id)
@@ -97,7 +91,7 @@ export default function AdminTaxPins() {
             ),
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to review Tax PIN payment evidence.",
       );
@@ -110,7 +104,6 @@ export default function AdminTaxPins() {
   const handleGenerate = async (withdrawal) => {
     setGeneratingId(withdrawal.id);
     setGeneratedPin(null);
-    setError("");
 
     try {
       const response = await generateTaxPin(withdrawal.id);
@@ -143,7 +136,7 @@ export default function AdminTaxPins() {
         ),
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           err.message ||
           "Unable to generate a Tax PIN.",
@@ -156,24 +149,6 @@ export default function AdminTaxPins() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-          >
-            {notice}
-          </div>
-        )}
-
         {generatedPin && (
           <section
             role="status"
@@ -427,9 +402,6 @@ function EmptyState() {
     <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
       <Clock3 size={34} className="mx-auto text-slate-400" />
       <h4 className="mt-4 font-bold">No Tax PIN receipts to review</h4>
-      <p className="mt-1 text-sm text-slate-500">
-        Submitted Tax PIN receipts will appear here for management review.
-      </p>
     </div>
   );
 }

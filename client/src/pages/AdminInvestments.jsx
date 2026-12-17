@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { TrendingUp, Wallet, X } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   adjustInvestorEarnings,
   getAdminInvestors,
@@ -22,8 +23,6 @@ export default function AdminInvestments() {
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [tier, setTier] = useState("gold");
   const [updatingTier, setUpdatingTier] = useState(false);
 
@@ -38,7 +37,7 @@ export default function AdminInvestments() {
           : users[0]?.id || "",
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to load active investors.",
       );
     } finally {
@@ -57,7 +56,7 @@ export default function AdminInvestments() {
       })
       .catch((err) => {
         if (active) {
-          setError(
+          toast.error(
             err.response?.data?.message || "Unable to load active investors.",
           );
         }
@@ -89,8 +88,6 @@ export default function AdminInvestments() {
     );
     setDirection("increase");
     setAmount("");
-    setError("");
-    setNotice("");
     setIsModalOpen(true);
   };
 
@@ -103,19 +100,17 @@ export default function AdminInvestments() {
     event.preventDefault();
     if (!selectedInvestor) return;
     setSubmitting(true);
-    setError("");
-    setNotice("");
 
     try {
       const response = await adjustInvestorEarnings(selectedId, {
         direction,
         amount: Number(amount),
       });
-      setNotice(response.message);
+      toast.success(response.message || "Earnings adjusted.");
       setAmount("");
       await loadInvestors();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to adjust this investor's earnings.",
       );
@@ -128,14 +123,12 @@ export default function AdminInvestments() {
     event.preventDefault();
     if (!selectedInvestor) return;
     setUpdatingTier(true);
-    setError("");
-    setNotice("");
     try {
       const response = await updateInvestorTier(selectedInvestor.id, tier);
-      setNotice(response.message);
+      toast.success(response.message || "Account tier updated.");
       await loadInvestors();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to update this investor's account tier.",
       );
@@ -146,23 +139,6 @@ export default function AdminInvestments() {
 
   return (
     <div className="space-y-6">
-      {error && !isModalOpen && (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
-        >
-          {error}
-        </p>
-      )}
-      {notice && !isModalOpen && (
-        <p
-          role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-        >
-          {notice}
-        </p>
-      )}
-
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 p-5">
           <h2 className="font-bold text-slate-900">Active investors</h2>
@@ -236,23 +212,6 @@ export default function AdminInvestments() {
                 <X size={18} />
               </button>
             </div>
-
-            {error && (
-              <p
-                role="alert"
-                className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"
-              >
-                {error}
-              </p>
-            )}
-            {notice && (
-              <p
-                role="status"
-                className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
-              >
-                {notice}
-              </p>
-            )}
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-emerald-50 p-3">

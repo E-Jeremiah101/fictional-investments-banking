@@ -42,6 +42,7 @@ import AdminPaymentInstructions from "./pages/AdminPaymentInstructions";
 import AdminLoans from "./pages/AdminLoans";
 import Loans from "./pages/Loans";
 import LoanApplication from "./pages/LoanApplication";
+import { Toaster } from "react-hot-toast";
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
@@ -173,6 +174,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <Toaster position="top-center" />
       </AuthProvider>
     </BrowserRouter>
   );

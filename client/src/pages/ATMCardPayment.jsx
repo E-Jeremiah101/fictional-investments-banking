@@ -8,6 +8,7 @@ import {
   FileText,
   X,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   getMyATMCardRequests,
   submitATMCardPayment,
@@ -30,7 +31,6 @@ const formatMoney = (amount, currency = "USD") =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
-
 
 function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
   const inputRef = useRef(null);
@@ -180,7 +180,6 @@ function ReceiptUploader({ receipt, setReceipt, error, setError, disabled }) {
   );
 }
 
-
 export default function ATMCardPayment() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -190,7 +189,6 @@ export default function ATMCardPayment() {
   const [receipt, setReceipt] = useState(null);
   const [receiptError, setReceiptError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [countdown, setCountdown] = useState(Math.ceil(REDIRECT_MS / 1000));
   const [cardRequest, setCardRequest] = useState(null);
@@ -233,7 +231,6 @@ export default function ATMCardPayment() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (success) return;
-    setError("");
 
     if (!receipt) {
       setReceiptError("Upload a payment receipt image or PDF.");
@@ -254,7 +251,7 @@ export default function ATMCardPayment() {
       await submitATMCardPayment(id, receipt);
       setSuccess(true);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to submit your virtual card payment receipt.",
       );
@@ -265,8 +262,6 @@ export default function ATMCardPayment() {
 
   return (
     <div className="space-y-6">
-     
-
       {/* Success state replaces the form */}
       {success ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6">
@@ -276,11 +271,11 @@ export default function ATMCardPayment() {
             </span>
             <div className="min-w-0">
               <h2 className="text-[15px] font-bold text-emerald-900">
-                Submitted for  review
+                Submitted for review
               </h2>
               <p className="mt-1 text-[13px] leading-5 text-emerald-800">
-                Your application is awaiting review.
-                You&apos;ll return to your Virtual Card overview in{" "}
+                Your application is awaiting review. You&apos;ll return to your
+                Virtual Card overview in{" "}
                 <span className="font-semibold tabular-nums">{countdown}s</span>
                 .
               </p>
@@ -314,20 +309,6 @@ export default function ATMCardPayment() {
         </div>
       ) : (
         <>
-          {/* Error banner */}
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5"
-            >
-              <AlertCircle
-                size={15}
-                className="mt-0.5 shrink-0 text-rose-600"
-              />
-              <p className="text-[12px] leading-5 text-rose-800">{error}</p>
-            </div>
-          )}
-
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             {/* Form card */}
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -368,7 +349,8 @@ export default function ATMCardPayment() {
                           <dd className="font-semibold tabular-nums">
                             {formatMoney(
                               cardRequest.maintenanceFee ??
-                                cardFeesByLevel[cardRequest.level]?.maintenance ??
+                                cardFeesByLevel[cardRequest.level]
+                                  ?.maintenance ??
                                 0,
                               cardRequest.feeCurrency || "USD",
                             )}
@@ -379,8 +361,10 @@ export default function ATMCardPayment() {
                           <dd className="tabular-nums">
                             {formatMoney(
                               cardRequest.fee ??
-                                (cardFeesByLevel[cardRequest.level]?.issuance || 0) +
-                                  (cardFeesByLevel[cardRequest.level]?.maintenance || 0),
+                                (cardFeesByLevel[cardRequest.level]?.issuance ||
+                                  0) +
+                                  (cardFeesByLevel[cardRequest.level]
+                                    ?.maintenance || 0),
                               cardRequest.feeCurrency || "USD",
                             )}
                           </dd>
@@ -396,8 +380,6 @@ export default function ATMCardPayment() {
                     disabled={submitting}
                   />
 
-                 
-
                   <div className="flex flex-col-reverse items-stretch gap-2 border-t border-gray-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
                     <button
                       type="button"
@@ -411,18 +393,12 @@ export default function ATMCardPayment() {
                       disabled={submitting || !id || !receipt}
                       className="flex items-center justify-center gap-2 rounded-md bg-[#0b3b8c] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#092f70] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {submitting ? (
-                        "Submitting…"
-                      ) : (
-                        "Submit"
-                      )}
+                      {submitting ? "Submitting…" : "Submit"}
                     </button>
                   </div>
                 </form>
               </div>
             </div>
-
-         
           </div>
         </>
       )}

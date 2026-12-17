@@ -1,14 +1,13 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
   CheckCircle2,
   XCircle,
-  AlertCircle,
   ArrowDownToLine,
   Building2,
   FileText,
 } from "lucide-react";
+import toast from "react-hot-toast";
 
 import {
   getPendingDeposits,
@@ -40,19 +39,16 @@ export default function AdminDeposits() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [pendingReview, setPendingReview] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const data = await getPendingDeposits();
       setRequests(data.deposits ?? []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load deposit requests. Please try again.",
       );
@@ -92,8 +88,6 @@ export default function AdminDeposits() {
     if (!pendingReview) return;
     const { request, action } = pendingReview;
     setReviewingId(request.id);
-    setError("");
-    setNotice("");
 
     try {
       const result = await reviewDeposit(request.id, action);
@@ -101,12 +95,12 @@ export default function AdminDeposits() {
       setRequests((current) =>
         current.filter((item) => item.id !== request.id),
       );
-      setNotice(
+      toast.success(
         result.message ||
           `Deposit ${action === "approve" ? "Successful" : "Declined"}.`,
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to review this request. Refresh and try again.",
       );
@@ -142,34 +136,6 @@ export default function AdminDeposits() {
           </div>
         </div>
       </div>
-
-      {/* Feedback */}
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 border-l-2 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <AlertCircle
-            size={15}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          <p>{error}</p>
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 border-l-2 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-          <CheckCircle2
-            size={15}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          <p>{notice}</p>
-        </div>
-      )}
 
       {loading ? (
         <LoadingState />
@@ -439,12 +405,10 @@ function Detail({ label, value, capitalize, mono }) {
 function LoadingState() {
   return (
     <div className="space-y-6">
-      {/* Centered spinner above the skeleton */}
       <div className="flex flex-col items-center justify-center gap-3 py-6">
         <DualSpinner size={36} thickness={3} label="Loading deposit requests" />
       </div>
 
-      {/* Skeleton grid keeps the layout stable while data loads */}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (

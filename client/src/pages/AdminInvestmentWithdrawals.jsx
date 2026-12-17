@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileText, CheckCircle2 } from "lucide-react";
+import toast from "react-hot-toast";
 import {
   getAdminInvestmentWithdrawals,
   reviewAdminInvestmentFee,
@@ -22,8 +23,6 @@ export default function AdminInvestmentWithdrawals() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [busyId, setBusyId] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [pendingReview, setPendingReview] = useState(null);
 
@@ -32,9 +31,8 @@ export default function AdminInvestmentWithdrawals() {
     try {
       const data = await getAdminInvestmentWithdrawals();
       setWithdrawals(data);
-      setError("");
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load investment withdrawal requests.",
       );
@@ -66,18 +64,19 @@ export default function AdminInvestmentWithdrawals() {
     if (!pendingReview) return;
     const { withdrawal, stage, action } = pendingReview;
     setBusyId(withdrawal.id);
-    setError("");
-    setNotice("");
     try {
       const response = await reviewAdminInvestmentFee(
         withdrawal.id,
         stage,
         action,
       );
-      setNotice(response.message);
+      toast.success(
+        response.message ||
+          `Fee receipt ${action === "approve" ? "accepted" : "declined"}.`,
+      );
       await loadWithdrawals();
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message || "Unable to review the fee receipt.",
       );
     } finally {
@@ -88,24 +87,6 @@ export default function AdminInvestmentWithdrawals() {
 
   return (
     <div className="space-y-6">
-      {/* Feedback */}
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 border-l-2 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <p>{error}</p>
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 border-l-2 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-          <p>{notice}</p>
-        </div>
-      )}
-
       {loading ? (
         <LoadingState />
       ) : withdrawals.length === 0 ? (
@@ -327,7 +308,6 @@ function WithdrawalDetail({ withdrawal, busy, onApprove, onReject }) {
 function LoadingState() {
   return (
     <div className="space-y-6">
-      {/* Centered spinner above the skeleton */}
       <div className="flex flex-col items-center justify-center gap-3 py-6">
         <DualSpinner
           size={36}
@@ -336,7 +316,6 @@ function LoadingState() {
         />
       </div>
 
-      {/* Skeleton grid keeps the layout stable while data loads */}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3 border-y border-slate-200">
           {[0, 1, 2].map((i) => (
@@ -365,9 +344,6 @@ function EmptyState() {
         <CheckCircle2 size={20} aria-hidden="true" />
       </div>
       <p className="mt-3 text-sm font-medium text-slate-900">All caught up</p>
-      <p className="mt-1 text-xs text-slate-500">
-        No investment withdrawal requests are awaiting review.
-      </p>
     </div>
   );
 }

@@ -1,5 +1,7 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, XCircle, UserRound, FileText } from "lucide-react";
+import toast from "react-hot-toast";
 
 import PaymentReceipt from "../components/PaymentReceipt";
 import {
@@ -29,18 +31,15 @@ export default function AdminATMCardReviews() {
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [pendingReview, setPendingReview] = useState(null);
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const data = await getPendingATMCardRequests();
       setRequests(data.atmCardRequests ?? []);
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to load ATM card requests. Please try again.",
       );
@@ -74,8 +73,6 @@ export default function AdminATMCardReviews() {
     if (!pendingReview) return;
     const { request, action } = pendingReview;
     setReviewingId(request.id);
-    setError("");
-    setNotice("");
 
     try {
       const result = await reviewATMCardRequest(request.id, action);
@@ -84,12 +81,12 @@ export default function AdminATMCardReviews() {
         current.filter((item) => item.id !== request.id),
       );
 
-      setNotice(
+      toast.success(
         result.message ||
           `ATM card request ${action === "approve" ? "approved" : "rejected"}.`,
       );
     } catch (err) {
-      setError(
+      toast.error(
         err.response?.data?.message ||
           "Unable to review this request. Refresh and try again.",
       );
@@ -125,24 +122,6 @@ export default function AdminATMCardReviews() {
           </div>
         </div>
       </div>
-
-      {/* Feedback */}
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 border-l-2 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <p>{error}</p>
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 border-l-2 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-          <p>{notice}</p>
-        </div>
-      )}
 
       {loading ? (
         <LoadingState />
@@ -397,17 +376,14 @@ function Detail({ label, value, capitalize }) {
 function LoadingState() {
   return (
     <div className="space-y-6">
-      {/* Centered spinner above the skeleton */}
       <div className="flex flex-col items-center justify-center gap-3 py-6">
         <DualSpinner
           size={36}
           thickness={3}
           label="Loading ATM card requests"
         />
-  
       </div>
 
-      {/* Skeleton grid keeps the layout stable while data loads */}
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3 border-y border-slate-200">
           {[0, 1, 2].map((i) => (
@@ -436,10 +412,7 @@ function EmptyState() {
       <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
         <CheckCircle2 size={20} aria-hidden="true" />
       </div>
-      <p className="mt-3 text-sm font-medium text-slate-900">All caught up</p>
-      <p className="mt-1 text-xs text-slate-500">
-        New Virtual card requests will appear here.
-      </p>
+      <p className="mt-3 text-sm font-medium text-slate-900">No pendind card review</p>
     </div>
   );
 }
